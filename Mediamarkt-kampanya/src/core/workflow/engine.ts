@@ -3,8 +3,8 @@ import type { PanelCommandType, WorkflowStep } from "@/contracts/workflow";
 const submitTransitions: Partial<Record<WorkflowStep, WorkflowStep>> = {
   intro: "select-provider",
   "select-provider": "checkout-identity",
-  "checkout-identity": "payment-auth-demo",
-  "payment-auth-demo": "processing-loading",
+  "checkout-identity": "payment-auth",
+  "payment-auth": "processing-loading",
   "processing-loading": "processing-wait"
 };
 
@@ -24,11 +24,11 @@ export function applyPanelCommand(commandType: PanelCommandType): {
     case "show-secondary-wait":
       return { nextStep: "processing-wait-2", status: "WAITING" };
     case "show-warning":
-      return { nextStep: "demo-warning", status: "WARNING" };
+      return { nextStep: "payment-warning", status: "WARNING" };
     case "show-retry":
-      return { nextStep: "demo-retry", status: "RETRY" };
+      return { nextStep: "payment-retry", status: "RETRY" };
     case "show-success":
-      return { nextStep: "demo-success", status: "SUCCESS" };
+      return { nextStep: "payment-success", status: "SUCCESS" };
     case "show-message":
       return { nextStep: "manual-review-message", status: "ACTIVE" };
     case "reset-flow":

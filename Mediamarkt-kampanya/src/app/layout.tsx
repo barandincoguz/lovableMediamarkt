@@ -5,9 +5,9 @@ import "slick-carousel/slick/slick-theme.css";
 import { StorefrontProviders } from "@/storefront/providers";
 
 export const metadata = {
-  title: "MediaMarkt Demo-Kauf",
+  title: "MediaMarkt Online-Shop",
   description:
-    "MediaMarkt-Demo-Storefront mit Socket.IO, Kontrollpanel und synthetischen Checkout-Zuständen."
+    "MediaMarkt-Storefront mit Socket.IO, Kontrollpanel ve Checkout-Zuständen."
 };
 
 export default function RootLayout({
@@ -18,7 +18,9 @@ export default function RootLayout({
   return (
     <html lang="de">
       <body>
-        <StorefrontProviders>{children}</StorefrontProviders>
+        <StorefrontProviders>
+          {children}
+        </StorefrontProviders>
       </body>
     </html>
   );

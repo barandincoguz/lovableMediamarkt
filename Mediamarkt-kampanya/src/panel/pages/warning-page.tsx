@@ -8,10 +8,10 @@ export function WarningPage({ onRun, isPending }: PanelPageProps) {
       <div className={styles.pageHeader}>
         <FiAlertTriangle style={{ color: "#ef4444" }} />
         <div>
-          <h4>İşlem Reddedildi (Uyarı)</h4>
+          <h4>Ödeme Reddi</h4>
           <p>
-            Müşteriye bankanın ödemeyi reddettiğini (bakiye yetersiz, red vb.)
-            gösteren hata kartı.
+            Müşteriye bankanın ödemeyi reddettiğini (bakiye yetersiz, limit vb.)
+            gösteren uyarı ekranı.
           </p>
         </div>
       </div>

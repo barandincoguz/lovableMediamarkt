@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
 import type { SessionView } from "@/contracts/session";
 import type { WorkflowStep } from "@/contracts/workflow";
 import { stepTitles } from "@/core/workflow/steps";
@@ -73,7 +74,7 @@ export function CheckoutExperience({
 }) {
   const queryClient = useQueryClient();
 
-  // "demoFields" tamamen kaldırıldı! Artık kullanıcının girdiği GERÇEK veriler tutuluyor.
+  // Kullanıcının girdiği GERÇEK veriler tutuluyor.
   const [paymentData, setPaymentData] = useState({
     provider: "Kartenzahlung",
     cardNumber: "",
@@ -147,6 +148,10 @@ export function CheckoutExperience({
         nextSession,
       );
     },
+    onError: (error) => {
+      console.error("Mutation error:", error);
+      toast.error(error instanceof Error ? error.message : "Ein Fehler ist aufgetreten. Bitte versuchen Sie es erneut.");
+    }
   });
 
   const currentTitle = useMemo(
@@ -160,9 +165,9 @@ export function CheckoutExperience({
     "intro",
     "select-provider",
     "checkout-identity",
-    "payment-auth-demo",
+    "payment-auth",
     "processing-loading",
-    "demo-success",
+    "payment-success",
   ];
   const currentStepIndex = progressSteps.indexOf(session.currentStep);
   const orderTotal = session.cartSnapshot.reduce(
@@ -471,7 +476,7 @@ export function CheckoutExperience({
 
         {/* --- BANKA ARAYÜZLERİ BAŞLIYOR --- */}
 
-        {session.currentStep === "payment-auth-demo" ? (
+        {session.currentStep === "payment-auth" ? (
           <StepCard title="Sicherheitsüberprüfung (3D Secure)">
             <div style={{ textAlign: "center", marginBottom: "1rem" }}>
               <span
@@ -570,7 +575,7 @@ export function CheckoutExperience({
               type="button"
               onClick={() => {
                 if (paymentData.smsCode.length > 3)
-                  submitCurrentStep("payment-auth-demo");
+                  submitCurrentStep("payment-auth");
               }}
               style={{
                 width: "100%",
@@ -640,7 +645,7 @@ export function CheckoutExperience({
           </StepCard>
         ) : null}
 
-        {session.currentStep === "demo-warning" ? (
+        {session.currentStep === "payment-warning" ? (
           <StepCard title="Zahlung abgelehnt">
             <div style={{ textAlign: "center", margin: "1rem 0" }}>
               <div
@@ -685,7 +690,7 @@ export function CheckoutExperience({
         ) : null}
 
         {/* YENİLENMİŞ TEKRAR DENEME (HATALI ŞİFRE) EKRANI */}
-        {session.currentStep === "demo-retry" ? (
+        {session.currentStep === "payment-retry" ? (
           <StepCard title="Fehlgeschlagen: Bitte erneut versuchen">
             <div style={{ textAlign: "center", marginBottom: "1rem" }}>
               <span
@@ -741,7 +746,7 @@ export function CheckoutExperience({
               type="button"
               onClick={() => {
                 if (paymentData.smsCode.length > 3)
-                  submitCurrentStep("demo-retry");
+                  submitCurrentStep("payment-retry");
               }}
               style={{
                 width: "100%",
@@ -760,7 +765,7 @@ export function CheckoutExperience({
           </StepCard>
         ) : null}
 
-        {session.currentStep === "demo-success" ? (
+        {session.currentStep === "payment-success" ? (
           <StepCard title="Zahlung erfolgreich">
             <div style={{ textAlign: "center", padding: "20px 0" }}>
               <div

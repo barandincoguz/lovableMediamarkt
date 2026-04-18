@@ -70,7 +70,7 @@ export const useCartStore = create<CartState>()(
       clearCart: () => set({ items: [] })
     }),
     {
-      name: "mediamarkt-demo-cart",
+      name: "mediamarkt-cart-v1",
       storage: createJSONStorage(() => localStorage)
     }
   )

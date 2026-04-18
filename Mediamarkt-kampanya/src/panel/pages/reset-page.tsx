@@ -8,10 +8,9 @@ export function ResetPage({ onRun, isPending }: PanelPageProps) {
       <div className={styles.pageHeader}>
         <FiRotateCcw style={{ color: "#64748b" }} />
         <div>
-          <h4>Sıfırlama Sayfası</h4>
+          <h4>Oturumu Yeniden Başlat</h4>
           <p>
-            Müşterinin formlarını temizler ve akışı en başa (Adres Onayı
-            sonrası) döndürür.
+            Müşterinin formlarını temizler ve ödeme akışını başlangıç aşamasına döndürür.
           </p>
         </div>
       </div>

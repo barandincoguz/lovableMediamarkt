@@ -7,8 +7,14 @@ import type {
 
 async function handleResponse<T>(response: Response): Promise<T> {
   if (!response.ok) {
-    const payload = await response.json().catch(() => ({}));
-    throw new Error(payload.error || "Request failed");
+    const contentType = response.headers.get("content-type");
+    if (contentType && contentType.includes("application/json")) {
+      const payload = await response.json().catch(() => ({}));
+      throw new Error(payload.error || `Request failed with status ${response.status}`);
+    } else {
+      const errorText = await response.text().catch(() => "Unknown error");
+      throw new Error(`Server error (${response.status}): ${errorText.slice(0, 100)}`);
+    }
   }
 
   return response.json();

@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Search, ShoppingCart, Menu, ChevronRight } from "lucide-react";
+import { Search, ShoppingCart, Menu, ChevronRight, ChevronLeft } from "lucide-react";
 import logo from "@/assets/logo.png";
 import { useCartStore } from "@/storefront/state/cart-store";
 
@@ -27,6 +27,40 @@ const topLinks = [
 export function StoreHeader() {
   const router = useRouter();
   const [query, setQuery] = useState("");
+  const scrollRef = useRef<HTMLDivElement>(null);
+  
+  // Sayaç Durumu (Saniye cinsinden)
+  const [timeLeft, setTimeLeft] = useState(() => {
+    // 1 ile 5 gün arasında rastgele bir başlangıç süresi (saniye)
+    const minSeconds = 1 * 24 * 60 * 60;
+    const maxSeconds = 5 * 24 * 60 * 60;
+    return Math.floor(Math.random() * (maxSeconds - minSeconds + 1)) + minSeconds;
+  });
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setTimeLeft((prev) => {
+        // Eğer 1 saatten az kaldıysa, sayacı tekrar 1-5 gün arasına kur (hiç bitmesin)
+        if (prev <= 3600) {
+          const minSeconds = 1 * 24 * 60 * 60;
+          const maxSeconds = 5 * 24 * 60 * 60;
+          return Math.floor(Math.random() * (maxSeconds - minSeconds + 1)) + minSeconds;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, []);
+
+  const formatCountdown = (seconds: number) => {
+    const d = Math.floor(seconds / (24 * 3600));
+    const h = Math.floor((seconds % (24 * 3600)) / 3600);
+    const m = Math.floor((seconds % 3600) / 60);
+    const s = seconds % 60;
+    return `${d}d ${h}h ${m}m ${s}s`;
+  };
+
   const items = useCartStore((state) => state.items);
   const cartCount = items.reduce(
     (total, item) => total + (item.quantity || 1),
@@ -42,6 +76,16 @@ export function StoreHeader() {
 
   const logoSrc = typeof logo === "string" ? logo : logo.src;
 
+  const scroll = (direction: "left" | "right") => {
+    if (scrollRef.current) {
+      const scrollAmount = 240;
+      scrollRef.current.scrollBy({
+        left: direction === "left" ? -scrollAmount : scrollAmount,
+        behavior: "smooth"
+      });
+    }
+  };
+
   return (
     <header className="w-full">
       {/* Top red bar */}
@@ -49,7 +93,11 @@ export function StoreHeader() {
         <div className="container mx-auto flex items-center gap-4 py-3 px-4">
           {/* Logo */}
           <Link href="/" className="flex-shrink-0" aria-label="MediaMarkt Startseite">
-            <img src={logoSrc} alt="MediaMarkt Saturn" className="h-12 w-auto" />
+            <img 
+              src={logoSrc} 
+              alt="MediaMarkt Saturn" 
+              className="h-9 w-auto object-contain" 
+            />
           </Link>
 
           {/* Search */}
@@ -62,7 +110,7 @@ export function StoreHeader() {
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Was suchst Du?"
                 aria-label="Suche"
-                className="w-full bg-white text-foreground rounded-full pl-12 pr-4 py-3 outline-none focus:ring-2 focus:ring-white/40"
+                className="w-full bg-white text-foreground rounded-sm pl-12 pr-4 py-3 outline-none focus:ring-2 focus:ring-white/40"
               />
             </div>
           </form>
@@ -83,34 +131,58 @@ export function StoreHeader() {
         </div>
 
         {/* Nav row */}
-        <div className="container mx-auto flex items-center gap-6 px-4 pb-3 overflow-x-auto">
+        <div className="container mx-auto flex items-center gap-2 px-4 pb-3 relative">
           <button
             type="button"
-            className="flex items-center gap-2 bg-white text-foreground rounded-full px-4 py-2 font-semibold text-sm whitespace-nowrap"
+            className="flex items-center gap-2 bg-white text-foreground rounded-sm px-3 py-1.5 font-bold text-[14px] whitespace-nowrap"
           >
             <Menu className="h-4 w-4" />
             Menü
           </button>
-          <nav className="flex items-center gap-5 text-sm font-medium whitespace-nowrap">
-            {navItems.map((i) => (
-              <Link key={i} href="/" className="hover:underline">
-                {i}
-              </Link>
-            ))}
-            <span className="opacity-50">|</span>
-            {navItems2.map((i) => (
-              <Link key={i} href="/" className="hover:underline">
-                {i}
-              </Link>
-            ))}
-          </nav>
-          <ChevronRight className="h-5 w-5 ml-auto" />
+
+          {/* Scroll Arrows */}
+          <div className="flex items-center gap-1 flex-1 min-w-0">
+            <button 
+              onClick={() => scroll("left")}
+              className="p-1 hover:bg-white/10 rounded-full transition-colors flex-shrink-0"
+              aria-label="Nach links scrollen"
+            >
+              <ChevronLeft className="h-5 w-5" />
+            </button>
+
+            <div 
+              ref={scrollRef}
+              className="flex-1 overflow-x-auto no-scrollbar"
+            >
+              <nav className="flex items-center gap-4 text-[15px] font-bold whitespace-nowrap py-1">
+                {navItems.map((i) => (
+                  <Link key={i} href="/" className="hover:underline">
+                    {i}
+                  </Link>
+                ))}
+                <span className="opacity-60 text-sm">|</span>
+                {navItems2.map((i) => (
+                  <Link key={i} href="/" className="hover:underline">
+                    {i}
+                  </Link>
+                ))}
+              </nav>
+            </div>
+
+            <button 
+              onClick={() => scroll("right")}
+              className="p-1 hover:bg-white/10 rounded-full transition-colors flex-shrink-0"
+              aria-label="Nach rechts scrollen"
+            >
+              <ChevronRight className="h-5 w-5 opacity-70" />
+            </button>
+          </div>
         </div>
       </div>
 
       {/* Black info bar */}
-      <div className="bg-[hsl(var(--topbar-bg))] text-white text-sm">
-        <div className="container mx-auto flex items-center justify-around py-3 px-4 gap-6 overflow-x-auto">
+      <div className="bg-[hsl(var(--topbar-bg))] text-white text-[12px]">
+        <div className="container mx-auto flex items-center justify-around py-2.5 px-4 gap-4 overflow-x-auto no-scrollbar">
           {topLinks.map((l) => (
             <Link
               key={l}
@@ -136,7 +208,7 @@ export function StoreHeader() {
           </p>
           <span className="flex items-center gap-2 text-xs text-muted-foreground whitespace-nowrap">
             <span className="h-2 w-2 rounded-full bg-foreground" />
-            Endet in 1d 14h 9m
+            Endet in {formatCountdown(timeLeft)}
           </span>
         </div>
       </div>

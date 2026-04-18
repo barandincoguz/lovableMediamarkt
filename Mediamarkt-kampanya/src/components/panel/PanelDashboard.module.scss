@@ -12,60 +12,44 @@
 
 .shellHeader {
   align-items: center;
-  background: rgba(255, 255, 255, 0.8);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  border-radius: 1.25rem;
-  box-shadow:
-    0 10px 30px rgba(0, 0, 0, 0.04),
-    inset 0 1px 0 rgba(255, 255, 255, 0.6);
-  display: grid;
-  gap: 1rem;
-  grid-template-columns: 1.2fr auto auto;
-  margin-bottom: 1.5rem;
-  padding: 0.85rem 1.25rem;
-  position: sticky;
-  top: 1rem;
-  z-index: 10;
+  background: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+  padding: 0.6rem 1.5rem;
+  position: relative;
+  margin: -1.5rem -1.5rem 1rem -1.5rem;
 }
 
 .brandBlock {
   align-items: center;
   display: flex;
-  gap: 0.85rem;
+  gap: 0.75rem;
 
   h1 {
     color: #0f172a;
-    font-size: 1.2rem;
+    font-size: 0.95rem;
     font-weight: 800;
-    margin-bottom: 0.15rem;
+    margin: 0;
     letter-spacing: -0.02em;
   }
 
   p {
-    color: #64748b;
-    font-size: 0.85rem;
-    line-height: 1.3;
-    max-width: 55ch;
+    display: none;
   }
 }
 
 .brandMark {
   align-items: center;
   background: #ffffff;
-  border-radius: 0.85rem;
-  border: 1px solid rgba(0, 0, 0, 0.04);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  border-radius: 0.4rem;
+  border: 1px solid #e2e8f0;
   display: flex;
-  height: 3rem;
+  height: 1.8rem;
   justify-content: center;
-  width: 3rem;
-  transition: transform 0.3s ease;
-
-  &:hover {
-    transform: rotate(-5deg) scale(1.05);
-  }
+  width: 1.8rem;
+  padding: 3px;
 }
 
 .topNav {
@@ -74,40 +58,36 @@
   gap: 0.5rem;
 
   span {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 999px;
-    color: #475569;
+    color: #64748b;
     font-size: 0.75rem;
     font-weight: 600;
-    padding: 0.4rem 0.85rem;
+    padding: 0.2rem 0.4rem;
   }
 }
 
 .logoutButton {
-  align-self: stretch;
-  background: linear-gradient(135deg, #df0000 0%, #b30000 100%);
-  border: none;
-  border-radius: 999px;
+  background: transparent;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.4rem;
   cursor: pointer;
-  color: #ffffff;
-  font-weight: 700;
-  font-size: 0.85rem;
-  padding: 0 1.25rem;
+  color: #64748b;
+  font-weight: 600;
+  font-size: 0.75rem;
+  padding: 0.35rem 0.8rem;
   transition: all 0.2s ease;
-  box-shadow: 0 4px 12px rgba(223, 0, 0, 0.2);
 
   &:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 6px 16px rgba(223, 0, 0, 0.3);
+    background: #f1f5f9;
+    color: #0f172a;
+    border-color: #cbd5e1;
   }
 }
 
 .statsGrid {
   display: grid;
-  gap: 1rem;
+  gap: 0.75rem;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin-bottom: 1.5rem;
+  margin-bottom: 0.8rem;
   margin-left: auto;
   margin-right: auto;
   max-width: 1680px;
@@ -116,23 +96,23 @@
 .statCard {
   background: #ffffff;
   border: 1px solid rgba(0, 0, 0, 0.04);
-  border-radius: 1rem;
-  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.02);
+  border-radius: 0.75rem;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);
   color: #0f172a;
-  padding: 1rem 1.25rem;
+  padding: 0.6rem 1rem;
 
   span {
     color: #64748b;
     display: block;
-    font-size: 0.75rem;
+    font-size: 0.65rem;
     font-weight: 600;
-    margin-bottom: 0.35rem;
+    margin-bottom: 0.2rem;
     text-transform: uppercase;
     letter-spacing: 0.05em;
   }
 
   strong {
-    font-size: 1.75rem;
+    font-size: 1.35rem;
     font-weight: 800;
     line-height: 1;
     background: linear-gradient(135deg, #0f172a 0%, #334155 100%);
@@ -158,12 +138,10 @@
   display: flex;
   flex-direction: column;
   gap: 0.85rem;
-  overflow: visible; /* Dropdown'un taşabilmesi için overflow visible yapıldı */
+  overflow: visible;
   padding: 1rem;
   position: relative;
-  transition:
-    transform 0.2s ease,
-    box-shadow 0.2s ease;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
 
   &:hover {
     transform: translateY(-2px);
@@ -183,23 +161,17 @@
 
   &[data-status="WAITING"] {
     border-color: rgba(245, 158, 11, 0.2);
-    &::before {
-      background: #f59e0b;
-    }
+    &::before { background: #f59e0b; }
   }
 
   &[data-status="SUCCESS"] {
     border-color: rgba(16, 185, 129, 0.2);
-    &::before {
-      background: #10b981;
-    }
+    &::before { background: #10b981; }
   }
 
   &[data-status="WARNING"] {
     border-color: rgba(239, 68, 68, 0.2);
-    &::before {
-      background: #ef4444;
-    }
+    &::before { background: #ef4444; }
   }
 }
 
@@ -221,28 +193,6 @@
     color: #64748b;
     font-size: 0.75rem;
     font-weight: 500;
-  }
-}
-
-.metaPills {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  align-items: flex-end;
-
-  strong,
-  span {
-    background: #f1f5f9;
-    border-radius: 6px;
-    color: #475569;
-    font-size: 0.7rem;
-    font-weight: 600;
-    padding: 0.2rem 0.5rem;
-  }
-
-  strong {
-    background: #e0f2fe;
-    color: #0369a1;
   }
 }
 
@@ -278,7 +228,6 @@
   }
 }
 
-/* KOMPAKT MÜŞTERİ BİLGİ KUTUSU */
 .customerInfo {
   background: #ffffff;
   border: 1px solid #e2e8f0;
@@ -294,15 +243,6 @@
     display: flex;
     align-items: center;
     gap: 0.4rem;
-
-    &::before {
-      content: "";
-      display: inline-block;
-      width: 5px;
-      height: 5px;
-      border-radius: 50%;
-      background: #df0000;
-    }
   }
 
   .detailsGrid {
@@ -316,11 +256,7 @@
       display: flex;
       flex-direction: column;
       gap: 0.15rem;
-
-      strong {
-        color: #0f172a;
-        font-size: 0.7rem;
-      }
+      strong { color: #0f172a; font-size: 0.7rem; }
     }
 
     .fullWidth {
@@ -328,12 +264,10 @@
       background: #f8fafc;
       padding: 0.5rem;
       border-radius: 0.4rem;
-      margin-top: 0.15rem;
     }
   }
 }
 
-/* KOMPAKT AÇILIR MENÜ (DROPDOWN) ALANI */
 .commandArea {
   background: #f8fafc;
   border: 1px solid #e2e8f0;
@@ -349,18 +283,12 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-
-  strong {
-    font-size: 0.8rem;
-    color: #475569;
-    white-space: nowrap;
-  }
+  strong { font-size: 0.8rem; color: #475569; }
 }
 
 .pagePicker {
   position: relative;
   flex: 1;
-  min-width: 0;
 }
 
 .pageTrigger {
@@ -377,16 +305,6 @@
   font-size: 0.8rem;
   font-weight: 600;
   height: 32px;
-  transition: all 0.2s ease;
-
-  &:hover {
-    border-color: #94a3b8;
-  }
-}
-
-.pageTriggerArrow {
-  color: #64748b;
-  display: flex;
 }
 
 .pageOptions {
@@ -401,7 +319,6 @@
   z-index: 50;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
 }
 
 .pageOption {
@@ -413,26 +330,12 @@
   text-align: left;
   font-size: 0.75rem;
   color: #475569;
-  transition: background 0.15s ease;
-
-  &:last-child {
-    border-bottom: none;
-  }
-
-  &:hover {
-    background: #f8fafc;
-    color: #0f172a;
-  }
 }
 
 .pageOptionActive {
   background: #eff6ff;
   color: #1d4ed8;
   font-weight: 600;
-
-  &:hover {
-    background: #eff6ff;
-  }
 }
 
 .pageSurface {
@@ -441,23 +344,95 @@
   border-top: 1px solid #e2e8f0;
 }
 
-@media (max-width: 1180px) {
-  .shellHeader,
-  .statsGrid {
-    grid-template-columns: 1fr;
-  }
-  .brandBlock {
-    justify-content: center;
-    text-align: center;
+.statusBadge {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.65rem;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 4px;
+  border: 1px solid;
+  &[data-connected="true"] { color: #16a34a; background: #f0fdf4; border-color: #dcfce7; .dot { background-color: #22c55e; } }
+  &[data-connected="false"] { color: #dc2626; background: #fef2f2; border-color: #fee2e2; .dot { background-color: #ef4444; } }
+  .dot { width: 5px; height: 5px; border-radius: 50%; display: inline-block; }
+}
+
+.soundToggle {
+  border: 1px solid #e2e8f0;
+  border-radius: 0.4rem;
+  padding: 0.35rem 0.8rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  &[data-enabled="true"] { background: #f0fdf4; color: #16a34a; }
+  &[data-enabled="false"] { background: #f8fafc; color: #64748b; }
+}
+
+.cardHeaderContent {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.deleteBtn {
+  background: transparent;
+  border: none;
+  color: #ef4444;
+  cursor: pointer;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+}
+
+.customerHeader {
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.paymentDataBox {
+  margin-top: 0.75rem;
+  border-color: #bfdbfe !important;
+  background: #f8fafc !important;
+  h3 { color: #1e3a8a !important; }
+  .paymentGrid { display: flex; gap: 12px; margin-top: 4px; font-size: 14px; color: #111; }
+  .smsBox {
+    background: #eff6ff; border: 1px solid #bfdbfe; padding: 12px;
+    label { color: #1d4ed8; font-size: 12px; text-transform: uppercase; font-weight: 700; display: block; }
+    .smsValue { font-size: 1.5rem; font-weight: 800; color: #1e3a8a; letter-spacing: 3px; margin-top: 4px; display: block; }
   }
 }
 
+.logsSection {
+  background: #0f172a;
+  border-radius: 1.25rem;
+  margin-top: 2rem;
+  padding: 1.5rem;
+  border: 1px solid #1e293b;
+  .logsHeader { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; h2 { color: #f8fafc; font-size: 1rem; } }
+  .logsContainer {
+    height: 300px; overflow-y: auto; font-family: monospace; font-size: 0.8rem; display: flex; flex-direction: column; gap: 0.4rem;
+    .logEntry {
+      display: flex; gap: 0.75rem; padding: 0.35rem 0.6rem; border-radius: 4px; border-left: 3px solid transparent;
+      &[data-level="info"] { border-color: #3b82f6; .level { color: #60a5fa; } }
+      &[data-level="warn"] { border-color: #f59e0b; .level { color: #fbbf24; } }
+      &[data-level="error"] { border-color: #ef4444; .level { color: #f87171; } }
+      .time { color: #475569; }
+      .msg { color: #cbd5e1; }
+    }
+  }
+}
+
+@media (max-width: 1180px) {
+  .shellHeader, .statsGrid { grid-template-columns: 1fr; }
+}
+
 @media (max-width: 720px) {
-  .panel {
-    padding: 1rem;
-  }
-  .topNav,
-  .metaPills span {
-    display: none;
-  }
+  .panel { padding: 1rem; }
+  .topNav { display: none; }
 }

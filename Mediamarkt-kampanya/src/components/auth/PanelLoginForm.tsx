@@ -33,14 +33,14 @@ export function PanelLoginForm() {
         router.push("/panel");
       }}
     >
-      <h1>Demo panel girişi</h1>
+      <h1>Panel girişi</h1>
       <label>
         Panel şifresi
         <input
           type="password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
-          placeholder="Laboratuvar panel şifresini gir"
+          placeholder="Panel şifresini gir"
         />
       </label>
       <button type="submit">Giriş yap</button>

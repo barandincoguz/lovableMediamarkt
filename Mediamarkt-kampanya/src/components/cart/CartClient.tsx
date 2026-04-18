@@ -25,7 +25,7 @@ export function CartClient() {
     return (
       <section className={styles.empty}>
         <h1>Dein Warenkorb ist leer</h1>
-        <p>Lege mindestens ein Produkt in den Warenkorb, um die Demo-Kasse zu starten.</p>
+        <p>Lege mindestens ein Produkt in den Warenkorb, um zur Kasse zu gehen.</p>
         <Link href="/">Zurück zum Shop</Link>
       </section>
     );
@@ -94,7 +94,7 @@ export function CartClient() {
         </div>
         <div className={styles.assurance}>
           <FiShield />
-          <p>30 Tage Rückgaberecht und sichere Lieferung im Demo-Shop.</p>
+          <p>30 Tage Rückgaberecht und sichere Lieferung in unserem Shop.</p>
         </div>
         <Link href="/checkout">Ausgewählte Produkte bezahlen</Link>
         <button type="button" onClick={clearCart}>

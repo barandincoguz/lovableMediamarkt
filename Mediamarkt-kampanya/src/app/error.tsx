@@ -17,7 +17,7 @@ export default function Error({
   return (
     <div className={styles.screen}>
       <div className={styles.card}>
-        <span className={styles.eyebrow}>MediaMarkt Demo</span>
+        <span className={styles.eyebrow}>MediaMarkt</span>
         <h1>Etwas ist schiefgelaufen.</h1>
         <p>
           Die Seite konnte nicht korrekt geladen werden. Bitte versuche es erneut

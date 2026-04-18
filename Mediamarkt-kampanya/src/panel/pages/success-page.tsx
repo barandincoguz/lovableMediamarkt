@@ -8,10 +8,9 @@ export function SuccessPage({ onRun, isPending }: PanelPageProps) {
       <div className={styles.pageHeader}>
         <FiCheckCircle style={{ color: "#10b981" }} />
         <div>
-          <h4>Başarı Sayfası</h4>
+          <h4>Siparişi Onayla</h4>
           <p>
-            Müşteriye ödemenin başarıyla alındığını gösterir ve onay ekranını
-            açar.
+            Müşteriye ödemenin başarıyla alındığını gösterir ve sipariş onay ekranını açar.
           </p>
         </div>
       </div>

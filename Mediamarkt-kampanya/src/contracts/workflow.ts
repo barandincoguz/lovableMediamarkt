@@ -2,14 +2,14 @@ export const WORKFLOW_STEPS = [
   "intro",
   "select-provider",
   "checkout-identity",
-  "payment-auth-demo",
+  "payment-auth",
   "processing-loading",
   "processing-wait",
   "processing-wait-2",
   "manual-review-message",
-  "demo-warning",
-  "demo-retry",
-  "demo-success"
+  "payment-warning",
+  "payment-retry",
+  "payment-success"
 ] as const;
 
 export type WorkflowStep = (typeof WORKFLOW_STEPS)[number];

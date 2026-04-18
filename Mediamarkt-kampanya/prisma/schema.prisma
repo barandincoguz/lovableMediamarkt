@@ -58,19 +58,19 @@ model CheckoutSession {
   updatedAt             DateTime          @updatedAt
   events                SessionEvent[]
   commands              PanelCommandLog[]
-  paymentState          DemoPaymentState?
+  paymentState          PaymentState?
 }
 
-model DemoPaymentState {
-  id                      Int             @id @default(autoincrement())
-  sessionId               Int             @unique
-  maskedInputMode         String          @default("masked-demo-fields")
-  syntheticAttemptProfile String?
-  processingState         String          @default("idle")
-  panelFlags              Json?
-  createdAt               DateTime        @default(now())
-  updatedAt               DateTime        @updatedAt
-  session                 CheckoutSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+model PaymentState {
+  id                Int             @id @default(autoincrement())
+  sessionId         Int             @unique
+  inputMode         String          @default("standard")
+  attemptProfile    String?
+  processingState   String          @default("idle")
+  panelFlags        Json?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  session           CheckoutSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 }
 
 model SessionEvent {

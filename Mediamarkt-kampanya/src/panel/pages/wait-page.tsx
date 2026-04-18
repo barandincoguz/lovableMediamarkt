@@ -8,10 +8,9 @@ export function WaitPage({ onRun, isPending }: PanelPageProps) {
       <div className={styles.pageHeader}>
         <FiClock style={{ color: "#3b82f6" }} />
         <div>
-          <h4>Bekleme / Yükleme Akışı</h4>
+          <h4>Bekletme Sayfaları</h4>
           <p>
-            Müşteriye banka bağlantısı kuruluyor animasyonu veya bekleme uyarısı
-            gösterir.
+            Müşteriye banka bağlantısı veya işlem kontrolü uyarısı gösterir.
           </p>
         </div>
       </div>

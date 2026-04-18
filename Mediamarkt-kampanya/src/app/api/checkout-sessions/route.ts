@@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { toSessionView } from "@/core/workflow/session-view";
+import { logger } from "@/lib/logger";
+import { getIO } from "@/lib/socket-server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -37,37 +39,50 @@ const createCheckoutSchema = z.object({
 });
 
 export async function POST(request: Request) {
-  const parsed = createCheckoutSchema.safeParse(await request.json());
+  try {
+    const rawBody = await request.json().catch(() => null);
+    if (!rawBody) {
+      return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
+    }
 
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Invalid checkout payload", details: parsed.error.flatten() },
-      { status: 400 }
-    );
-  }
+    const parsed = createCheckoutSchema.safeParse(rawBody);
 
-  const session = await prisma.checkoutSession.create({
-    data: {
-      slug: `mm-${randomUUID().slice(0, 8)}`,
-      cartSnapshot: parsed.data.cartItems,
-      customerSnapshot: parsed.data.customerSnapshot ?? {},
-      selectedPaymentMethod: parsed.data.selectedPaymentMethod ?? "Secure Checkout Demo",
-      uiMeta: {
-        source: "checkout-launcher",
-        demoMode: true
-      },
-      paymentState: {
-        create: {
-          maskedInputMode: "masked-demo-fields",
-          syntheticAttemptProfile: "profile-a",
-          processingState: "idle",
-          panelFlags: {
-            panelControlled: true
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "Invalid checkout payload", details: parsed.error.flatten() },
+        { status: 400 }
+      );
+    }
+
+    const session = await prisma.checkoutSession.create({
+      data: {
+        slug: `mm-${randomUUID().slice(0, 8)}`,
+        cartSnapshot: parsed.data.cartItems,
+        customerSnapshot: parsed.data.customerSnapshot ?? {},
+        selectedPaymentMethod: parsed.data.selectedPaymentMethod ?? "Secure Checkout",
+        uiMeta: {
+          source: "checkout-launcher"
+        },
+        paymentState: {
+          create: {
+            inputMode: "standard",
+            attemptProfile: "profile-a",
+            processingState: "idle",
+            panelFlags: {
+              panelControlled: true
+            }
           }
         }
       }
-    }
-  });
+    });
 
-  return NextResponse.json(toSessionView(session), { status: 201 });
+    const io = getIO();
+    io?.to("panel-observer").emit("session-created", { slug: session.slug });
+
+    logger.info("Checkout session created", { slug: session.slug });
+    return NextResponse.json(toSessionView(session), { status: 201 });
+  } catch (error) {
+    logger.error("Failed to create checkout session", error);
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+  }
 }

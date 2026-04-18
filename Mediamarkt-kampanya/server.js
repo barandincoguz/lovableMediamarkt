@@ -19,7 +19,8 @@ app
     const io = new Server(httpServer, {
       path: "/socket.io",
       cors: {
-        origin: "*"
+        origin: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(",") : "*",
+        methods: ["GET", "POST"]
       }
     });
 
@@ -27,38 +28,87 @@ app
       io.emit("rooms-info", buildRoomsSnapshot(io));
     };
 
+    const broadcastLog = (level, message, context = {}) => {
+      io.to("panel-observer").emit("log", {
+        timestamp: new Date().toISOString(),
+        level,
+        message,
+        context
+      });
+    };
+
     io.on("connection", (socket) => {
       socket.data.userType = "guest";
 
       socket.on("join-room", (room, data = {}) => {
-        socket.join(room);
-        socket.data.userType = data.userType || "guest";
-        notifyRooms();
+        try {
+          socket.join(room);
+          socket.data.userType = data.userType || "guest";
+          notifyRooms();
+
+          if (socket.data.userType === "guest") {
+            const slug = room.replace("room-", "");
+            io.to("panel-observer").emit("guest-joined", { room, slug });
+            broadcastLog("info", `Guest joined room: ${slug}`, { room });
+          }
+        } catch (error) {
+          console.error("[SOCKET ERROR] join-room:", error);
+          broadcastLog("error", "Socket join-room failure", { error: error.message });
+        }
       });
 
       socket.on("leave-room", (room) => {
-        socket.leave(room);
-        notifyRooms();
+        try {
+          socket.leave(room);
+          notifyRooms();
+        } catch (error) {
+          console.error("[SOCKET ERROR] leave-room:", error);
+        }
       });
 
       socket.on("req-step", (room, data) => {
-        io.to(room).emit("req-step", data);
+        try {
+          io.to(room).emit("req-step", data);
+          broadcastLog("info", `Step request sent to room: ${room}`, { data });
+        } catch (error) {
+          console.error("[SOCKET ERROR] req-step:", error);
+          broadcastLog("error", "Socket req-step failure", { error: error.message });
+        }
       });
 
       socket.on("step-updated", (room, data) => {
-        io.to(room).emit("step-updated", data);
+        try {
+          io.to(room).emit("step-updated", data);
+          broadcastLog("info", `Step updated in room: ${room}`);
+        } catch (error) {
+          console.error("[SOCKET ERROR] step-updated:", error);
+        }
       });
 
       socket.on("session-reset", (room, data) => {
-        io.to(room).emit("session-reset", data);
+        try {
+          io.to(room).emit("session-reset", data);
+          broadcastLog("warn", `Session reset requested for room: ${room}`);
+        } catch (error) {
+          console.error("[SOCKET ERROR] session-reset:", error);
+        }
       });
 
       socket.on("panel-message", (room, data) => {
-        io.to(room).emit("panel-message", data);
+        try {
+          io.to(room).emit("panel-message", data);
+          broadcastLog("info", `Panel message sent to room: ${room}`, { data });
+        } catch (error) {
+          console.error("[SOCKET ERROR] panel-message:", error);
+        }
       });
 
       socket.on("disconnect", () => {
-        notifyRooms();
+        try {
+          notifyRooms();
+        } catch (error) {
+          console.error("[SOCKET ERROR] disconnect:", error);
+        }
       });
     });
 

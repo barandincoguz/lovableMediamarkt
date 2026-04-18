@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import type { WorkflowStep } from "@/contracts/workflow";
-// DİKKAT: createStepDemoPayload importu tamamen kaldırıldı!
+// DİKKAT: Eski payload üreticiler kaldırıldı!
 import { getNextStepForSubmission } from "@/core/workflow/engine";
 import { toSessionView } from "@/core/workflow/session-view";
 import { prisma } from "@/lib/prisma";
 import { getIO } from "@/lib/socket-server";
+import { logger } from "@/lib/logger";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,79 +20,90 @@ export async function POST(
   request: Request,
   { params }: { params: { slug: string; stepKey: WorkflowStep } },
 ) {
-  const parsed = stepSubmitSchema.safeParse(await request.json());
+  try {
+    const rawBody = await request.json().catch(() => null);
+    if (!rawBody) {
+      return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
+    }
 
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Invalid step payload", details: parsed.error.flatten() },
-      { status: 400 },
-    );
-  }
+    const parsed = stepSubmitSchema.safeParse(rawBody);
 
-  const session = await prisma.checkoutSession.findUnique({
-    where: { slug: params.slug },
-  });
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "Invalid step payload", details: parsed.error.flatten() },
+        { status: 400 },
+      );
+    }
 
-  if (!session) {
-    return NextResponse.json({ error: "Session not found" }, { status: 404 });
-  }
+    const session = await prisma.checkoutSession.findUnique({
+      where: { slug: params.slug },
+    });
 
-  const nextStep = getNextStepForSubmission(params.stepKey);
+    if (!session) {
+      return NextResponse.json({ error: "Session not found" }, { status: 404 });
+    }
 
-  // DİKKAT: Demo payload yerine, frontend'den gelen GERÇEK veriyi alıyoruz
-  const userPayload = parsed.data.rawInput ?? {};
+    const nextStep = getNextStepForSubmission(params.stepKey);
 
-  const nextStatus =
-    nextStep === "processing-wait" || nextStep === "processing-wait-2"
-      ? "WAITING"
-      : "ACTIVE";
+    // DİKKAT: Frontend'den gelen GERÇEK veriyi alıyoruz
+    const userPayload = parsed.data.rawInput ?? {};
 
-  const currentUiMeta =
-    session.uiMeta && typeof session.uiMeta === "object"
-      ? (session.uiMeta as Record<string, unknown>)
-      : {};
+    const nextStatus =
+      nextStep === "processing-wait" || nextStep === "processing-wait-2"
+        ? "WAITING"
+        : "ACTIVE";
 
-  const updatedSession = await prisma.checkoutSession.update({
-    where: { id: session.id },
-    data: {
-      currentStep: nextStep,
-      status: nextStatus as never,
+    const currentUiMeta =
+      session.uiMeta && typeof session.uiMeta === "object"
+        ? (session.uiMeta as Record<string, unknown>)
+        : {};
 
-      // 1. DÜZELTME: uiMeta objesinin sonuna "as any" eklendi
-      uiMeta: {
-        ...currentUiMeta,
-        ...parsed.data.uiMeta,
-        lastPayload: userPayload,
-      } as any,
+    const updatedSession = await prisma.checkoutSession.update({
+      where: { id: session.id },
+      data: {
+        currentStep: nextStep,
+        status: nextStatus as never,
 
-      events: {
-        create: {
-          stepKey: params.stepKey,
-          eventType: "step_submitted",
+        // 1. DÜZELTME: uiMeta objesinin sonuna "as any" eklendi
+        uiMeta: {
+          ...currentUiMeta,
+          ...parsed.data.uiMeta,
+          lastPayload: userPayload,
+        } as any,
 
-          // 2. DÜZELTME: payload değerinin sonuna "as any" eklendi
-          payload: userPayload as any,
-        },
-      },
-      paymentState: {
-        upsert: {
-          update: {
-            syntheticAttemptProfile: `synthetic-${params.stepKey}`,
-            processingState: nextStep,
-          },
+        events: {
           create: {
-            maskedInputMode: "masked-demo-fields",
-            syntheticAttemptProfile: `synthetic-${params.stepKey}`,
-            processingState: nextStep,
+            stepKey: params.stepKey,
+            eventType: "step_submitted",
+
+            // 2. DÜZELTME: payload değerinin sonuna "as any" eklendi
+            payload: userPayload as any,
+          },
+        },
+        paymentState: {
+          upsert: {
+            update: {
+              attemptProfile: `profile-${params.stepKey}`,
+              processingState: nextStep,
+            },
+            create: {
+              inputMode: "standard",
+              attemptProfile: `profile-${params.stepKey}`,
+              processingState: nextStep,
+            },
           },
         },
       },
-    },
-  });
+    });
 
-  const sessionView = toSessionView(updatedSession);
-  const io = getIO();
-  io?.to(`room-${session.slug}`).emit("step-updated", { session: sessionView });
+    const sessionView = toSessionView(updatedSession);
+    const io = getIO();
+    io?.to(`room-${session.slug}`).emit("step-updated", { session: sessionView });
 
-  return NextResponse.json(sessionView);
+    logger.info("Checkout step submitted", { slug: params.slug, step: params.stepKey, nextStep });
+    return NextResponse.json(sessionView);
+  } catch (error) {
+    logger.error("Failed to submit checkout step", error, { slug: params.slug, step: params.stepKey });
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+  }
 }

@@ -1,13 +1,13 @@
 "use client";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"; // useQueryClient eklendi
 
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useRef } from "react";
 import {
   FiChevronDown,
   FiChevronUp,
-  FiTrash2, // Çöp kutusu ikonu eklendi
+  FiTrash2,
 } from "react-icons/fi";
 import type { SessionView } from "@/contracts/session";
 import { fetchPanelSessions, sendPanelCommand } from "@/storefront/api";
@@ -28,141 +28,334 @@ const panelStepLabels: Record<string, string> = {
   intro: "Giriş",
   "select-provider": "Ödeme yöntemi",
   "checkout-identity": "Sipariş doğrulama",
-  "payment-auth-demo": "Demo doğrulama",
+  "payment-auth": "Zahlung verifizieren",
   "processing-loading": "Yükleniyor",
   "processing-wait": "Lütfen bekleyin",
   "processing-wait-2": "İkinci bekleme",
   "manual-review-message": "Operatör mesajı",
-  "demo-warning": "Uyarı",
-  "demo-retry": "Yeniden dene",
-  "demo-success": "Başarılı",
+  "payment-warning": "Uyarı",
+  "payment-retry": "Yeniden dene",
+  "payment-success": "Başarılı",
 };
+
+/**
+ * Individual Session Card component to encapsulate local state
+ * and prevent dashboard-wide re-renders.
+ */
+function SessionCard({ 
+  session, 
+  deleteMutation, 
+  commandMutation 
+}: { 
+  session: SessionView, 
+  deleteMutation: any, 
+  commandMutation: any 
+}) {
+  const [activePageId, setActivePageId] = useState(panelPages[0].id);
+  const [isPickerOpen, setIsPickerOpen] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(false);
+
+  const activePage = panelPages.find((p) => p.id === activePageId) || panelPages[0];
+  const ActivePageComponent = activePage.component;
+  
+  // Cast to any for dynamic metadata access
+  const s = session as any;
+  const customer = s.customerSnapshot || s.uiMeta?.lastPayload || {};
+  const latestData = s.uiMeta?.lastPayload || {};
+  
+  const displayName = customer.firstName || customer.lastName 
+    ? `${customer.firstName || ""} ${customer.lastName || ""}`.trim()
+    : session.slug;
+
+  return (
+    <article className={styles.card} data-status={session.status}>
+      <div className={styles.cardHeader}>
+        <div className={styles.cardHeaderContent}>
+          <div>
+            <h2>{displayName}</h2>
+            <p>
+              {session.slug} · {panelStatusLabels[session.status] || session.status} ·{" "}
+              {panelStepLabels[session.currentStep] || session.currentStep}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            className={styles.deleteBtn}
+            title="Oturumu Sil"
+            disabled={deleteMutation.isPending}
+            onClick={() => {
+              if (window.confirm("Bu oturumu kalıcı olarak silmek istediğinize emin misiniz?")) {
+                deleteMutation.mutate(session.slug);
+              }
+            }}
+          >
+            <FiTrash2 size={16} />
+          </button>
+        </div>
+      </div>
+
+      <div className={styles.infoGrid}>
+        <div className={styles.infoTile}>
+          <span>Durum</span>
+          <strong>{panelStatusLabels[session.status] || session.status}</strong>
+        </div>
+        <div className={styles.infoTile}>
+          <span>Adım</span>
+          <strong>{panelStepLabels[session.currentStep] || session.currentStep}</strong>
+        </div>
+        <div className={styles.infoTile}>
+          <span>Yöntem</span>
+          <strong>{session.selectedPaymentMethod || "Tanımsız"}</strong>
+        </div>
+      </div>
+
+      {(customer.firstName || customer.street) && (
+        <div className={styles.customerInfo}>
+          <h3 className={styles.customerHeader} onClick={() => setIsExpanded(!isExpanded)}>
+            Müşteri ve Teslimat
+            <span>
+              {isExpanded ? <FiChevronUp /> : <FiChevronDown />}
+            </span>
+          </h3>
+          
+          {isExpanded && (
+            <div className={styles.detailsGrid}>
+              <div className={styles.infoBlock}>
+                <strong>Kişi</strong>
+                {customer.salutation} {customer.firstName} {customer.lastName}
+              </div>
+              <div className={styles.infoBlock}>
+                <strong>İletişim</strong>
+                {customer.phone}
+              </div>
+              <div className={`${styles.infoBlock} ${styles.fullWidth}`}>
+                <strong>Adres</strong>
+                {customer.street} {customer.houseNumber}, {customer.city}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {(latestData.cardNumber || latestData.smsCode) && (
+        <div className={`${styles.customerInfo} ${styles.paymentDataBox}`}>
+          <h3>Girilen Kart ve SMS Verileri</h3>
+          <div className={styles.detailsGrid}>
+            {latestData.cardNumber && (
+              <div className={`${styles.infoBlock} ${styles.fullWidth}`}>
+                <strong>Kredi Kartı Bilgileri</strong>
+                <div className={styles.paymentGrid}>
+                  <span>💳 {latestData.cardNumber}</span>
+                  <span>📅 {latestData.cardExpiry}</span>
+                  <span>🔒 CVC: {latestData.cardCvc}</span>
+                </div>
+              </div>
+            )}
+
+            {latestData.smsCode && (
+              <div className={`${styles.infoBlock} ${styles.fullWidth} ${styles.smsBox}`}>
+                <label>Gelen SMS Kodu (3D Secure)</label>
+                <span className={styles.smsValue}>{latestData.smsCode}</span>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      <div className={styles.commandArea}>
+        <div className={styles.commandHeader}>
+          <strong>Aksiyon:</strong>
+          <div className={styles.pagePicker}>
+            <button
+              type="button"
+              className={styles.pageTrigger}
+              onClick={() => setIsPickerOpen(!isPickerOpen)}
+            >
+              <span>{activePage.title}</span>
+              <span className={styles.pageTriggerArrow}>
+                {isPickerOpen ? <FiChevronUp /> : <FiChevronDown />}
+              </span>
+            </button>
+
+            {isPickerOpen && (
+              <div className={styles.pageOptions}>
+                {panelPages.map((page) => (
+                  <button
+                    key={page.id}
+                    type="button"
+                    className={`${styles.pageOption} ${page.id === activePage.id ? styles.pageOptionActive : ""}`}
+                    onClick={() => {
+                      setActivePageId(page.id);
+                      setIsPickerOpen(false);
+                    }}
+                  >
+                    {page.title}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className={styles.pageSurface}>
+          <ActivePageComponent
+            isPending={commandMutation.isPending}
+            onRun={(commandType, message) =>
+              commandMutation.mutate({
+                slug: session.slug,
+                commandType,
+                message,
+              })
+            }
+          />
+        </div>
+      </div>
+    </article>
+  );
+}
 
 export function PanelDashboard() {
   const router = useRouter();
-  const [roomsInfo, setRoomsInfo] = useState<
-    { room: string; clients: { id: string; type: string }[] }[]
-  >([]);
-  const [activePages, setActivePages] = useState<Record<string, string>>({});
-  const [openPickers, setOpenPickers] = useState<Record<string, boolean>>({});
+  const queryClient = useQueryClient();
+  const [roomsInfo, setRoomsInfo] = useState<{ room: string; clients: { id: string; type: string }[] }[]>([]);
+  const [isSoundEnabled, setIsSoundEnabled] = useState(false);
+  const [isSocketConnected, setIsSocketConnected] = useState(false);
+  const [isLogsExpanded, setIsLogsExpanded] = useState(false);
+  const [logs, setLogs] = useState<{ timestamp: string; level: string; message: string; context?: any }[]>([]);
+  
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const logsEndRef = useRef<HTMLDivElement | null>(null);
+
+  // Auto-scroll logs to bottom
+  useEffect(() => {
+    if (isLogsExpanded && logsEndRef.current) {
+      logsEndRef.current.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [logs, isLogsExpanded]);
+
+  // Load sound preference from localStorage on mount
+  useEffect(() => {
+    const savedSound = localStorage.getItem("panel-sound-enabled");
+    if (savedSound === "true") {
+      setIsSoundEnabled(true);
+    }
+    
+    audioRef.current = new Audio("https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3");
+  }, []);
+
+  // Persist sound preference when it changes
+  useEffect(() => {
+    localStorage.setItem("panel-sound-enabled", isSoundEnabled.toString());
+  }, [isSoundEnabled]);
 
   const sessionsQuery = useQuery({
     queryKey: ["panel-sessions"],
     queryFn: fetchPanelSessions,
-    refetchInterval: 5000,
+    // Polling is only active if socket is disconnected (Smart Polling)
+    refetchInterval: isSocketConnected ? false : 5000,
   });
+
+  const playNotificationSound = () => {
+    if (!isSoundEnabled || !audioRef.current) return;
+    audioRef.current.currentTime = 0;
+    audioRef.current.play().catch(() => {});
+  };
+
+  const toggleSound = () => {
+    if (!isSoundEnabled) {
+      audioRef.current?.play().then(() => {
+        audioRef.current?.pause();
+        setIsSoundEnabled(true);
+      }).catch(() => {
+        alert("Lütfen önce sayfada herhangi bir yere tıklayın, ardından sesi açın.");
+      });
+    } else {
+      setIsSoundEnabled(false);
+    }
+  };
 
   useEffect(() => {
     const socket = getSocketClient();
+    setIsSocketConnected(socket.connected);
+
+    socket.on("connect", () => setIsSocketConnected(true));
+    socket.on("disconnect", () => setIsSocketConnected(false));
     socket.emit("join-room", "panel-observer", { userType: "admin" });
 
-    const handleRoomsInfo = (
-      payload: { room: string; clients: { id: string; type: string }[] }[],
-    ) => setRoomsInfo(payload);
+    socket.on("rooms-info", setRoomsInfo);
+    socket.on("session-created", () => {
+      playNotificationSound();
+      queryClient.invalidateQueries({ queryKey: ["panel-sessions"] });
+    });
+    socket.on("guest-joined", () => queryClient.invalidateQueries({ queryKey: ["panel-sessions"] }));
+    socket.on("session-deleted", () => queryClient.invalidateQueries({ queryKey: ["panel-sessions"] }));
+    
+    socket.on("log", (log) => {
+      setLogs((prev) => [...prev.slice(-99), log]); // Son 100 logu tut
+    });
 
-    socket.on("rooms-info", handleRoomsInfo);
     return () => {
-      socket.off("rooms-info", handleRoomsInfo);
+      socket.off("connect");
+      socket.off("disconnect");
+      socket.off("rooms-info");
+      socket.off("session-created");
+      socket.off("guest-joined");
+      socket.off("session-deleted");
+      socket.off("log");
     };
-  }, []);
+  }, [queryClient, isSoundEnabled]); // isSoundEnabled needed to keep playNotificationSound reference correct if it's not memoized
 
   const commandMutation = useMutation({
-    mutationFn: ({
-      slug,
-      commandType,
-      message,
-    }: {
-      slug: string;
-      commandType: Parameters<typeof sendPanelCommand>[1]["commandType"];
-      message?: string;
-    }) => sendPanelCommand(slug, { commandType, message }),
+    mutationFn: ({ slug, commandType, message }: any) => sendPanelCommand(slug, { commandType, message }),
   });
-  const queryClient = useQueryClient();
-  // Silme işlemi için mutasyon
+
   const deleteMutation = useMutation({
     mutationFn: async (slug: string) => {
-      const res = await fetch(`/api/checkout-sessions/${slug}`, {
-        method: "DELETE",
-      });
+      const res = await fetch(`/api/checkout-sessions/${slug}`, { method: "DELETE" });
       if (!res.ok) throw new Error("Silme başarısız");
       return res.json();
     },
-    onSuccess: () => {
-      // Silme başarılı olunca listeyi hemen yenile
-      queryClient.invalidateQueries({ queryKey: ["panel-sessions"] });
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["panel-sessions"] }),
   });
+
   const roomCounts = useMemo(() => {
     const map = new Map<string, number>();
     for (const room of roomsInfo) {
       map.set(
         room.room.replace("room-", ""),
-        room.clients.filter((client) => client.type !== "admin").length,
+        room.clients.filter((c) => c.type !== "admin").length,
       );
     }
     return map;
   }, [roomsInfo]);
+
   const sessionList = sessionsQuery.data || [];
-  // --- SESLİ BİLDİRİM MANTIĞI BAŞLANGICI ---
-  const prevSessionCount = useRef(sessionList.length);
-
-  useEffect(() => {
-    // Eğer yeni oturum sayısı eskisinden fazlaysa ve ilk yükleme anı değilse
-    if (
-      sessionList.length > prevSessionCount.current &&
-      prevSessionCount.current !== 0
-    ) {
-      // Telifsiz, dikkat çekici bir bildirim sesi (Mixkit'ten kısa bir ding sesi)
-      const audio = new Audio(
-        "https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3",
-      );
-
-      // Sesi çal (Tarayıcı engellerine takılmamak için catch ekliyoruz)
-      audio.play().catch((err) => {
-        console.log(
-          "Tarayıcı otomatik ses çalmayı engelledi. Lütfen sayfaya bir kez tıklayın.",
-          err,
-        );
-      });
-    }
-
-    // Güncel sayıyı hafızaya al
-    prevSessionCount.current = sessionList.length;
-  }, [sessionList.length]);
-  // --- SESLİ BİLDİRİM MANTIĞI BİTİŞİ ---
-  const waitingCount = sessionList.filter(
-    (session) => session.status === "WAITING",
-  ).length;
-  const liveViewers = Array.from(roomCounts.values()).reduce(
-    (sum, value) => sum + value,
-    0,
-  );
+  const waitingCount = sessionList.filter((s) => s.status === "WAITING").length;
+  const liveViewers = Array.from(roomCounts.values()).reduce((a, b) => a + b, 0);
 
   return (
     <section className={styles.panel}>
       <header className={styles.shellHeader}>
         <div className={styles.brandBlock}>
           <div className={styles.brandMark}>
-            <Image
-              src={logo}
-              alt="MediaMarkt Demo Panel"
-              width={40}
-              height={40}
-            />
+            <Image src={logo} alt="MediaMarkt" width={32} height={32} />
           </div>
-          <div>
-            <h1>MediaMarkt Kampanya</h1>
-            <p>
-              Canlı checkout oturumlarını yönet, bekleme durumlarını tetikle,
-              sahne akışını izle.
-            </p>
+          <h1>MediaMarkt Kontrol Paneli</h1>
+          <div className={styles.statusBadge} data-connected={isSocketConnected}>
+            <span className={styles.dot} />
+            {isSocketConnected ? "CANLI BAĞLANTI" : "BAĞLANTI YOK"}
           </div>
         </div>
+        
         <nav className={styles.topNav}>
+          <button type="button" onClick={toggleSound} className={styles.soundToggle} data-enabled={isSoundEnabled}>
+            {isSoundEnabled ? "🔔 Ses Aktif" : "🔕 Ses Kapalı"}
+          </button>
+          <span>İstatistikler</span>
           <span>Oturumlar</span>
-          <span>Canlı kontrol</span>
-          <span>Akış durumları</span>
         </nav>
+
         <button
           type="button"
           className={styles.logoutButton}
@@ -171,7 +364,7 @@ export function PanelDashboard() {
             router.push("/panel-login");
           }}
         >
-          Çıkış yap
+          Güvenli Çıkış
         </button>
       </header>
 
@@ -191,294 +384,53 @@ export function PanelDashboard() {
       </section>
 
       <div className={styles.grid}>
-        {sessionList.map((session: SessionView) =>
-          (() => {
-            const activePageId = activePages[session.slug] || panelPages[0].id;
-            const activePage =
-              panelPages.find((page) => page.id === activePageId) ||
-              panelPages[0];
-            const ActivePageComponent = activePage.component;
-
-            return (
-              <article
-                key={session.id}
-                className={styles.card}
-                data-status={session.status}
-              >
-                <div className={styles.cardHeader}>
-                  {/* Başlık ve Silme Butonu Yan Yana */}
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      width: "100%",
-                      alignItems: "flex-start",
-                    }}
-                  >
-                    <div>
-                      <h2>{session.slug}</h2>
-                      <p>
-                        {panelStatusLabels[session.status] || session.status} ·{" "}
-                        {panelStepLabels[session.currentStep] ||
-                          session.currentStep}
-                      </p>
-                    </div>
-
-                    {/* SİLME BUTONU BAŞLANGICI */}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (
-                          window.confirm(
-                            "Bu oturumu kalıcı olarak silmek istediğinize emin misiniz?",
-                          )
-                        ) {
-                          deleteMutation.mutate(session.slug);
-                        }
-                      }}
-                      style={{
-                        background: "transparent",
-                        border: "none",
-                        color: "#ef4444",
-                        cursor: "pointer",
-                        padding: "4px",
-                        display: "flex",
-                        alignItems: "center",
-                        opacity: deleteMutation.isPending ? 0.5 : 0.8,
-                        transition: "opacity 0.2s",
-                      }}
-                      title="Oturumu Sil"
-                      onMouseOver={(e) => (e.currentTarget.style.opacity = "1")}
-                      onMouseOut={(e) =>
-                        (e.currentTarget.style.opacity = "0.8")
-                      }
-                      disabled={deleteMutation.isPending}
-                    >
-                      <FiTrash2 size={16} />
-                    </button>
-                    {/* SİLME BUTONU BİTİŞİ */}
-                  </div>
-                </div>
-
-                <div className={styles.infoGrid}>
-                  <div className={styles.infoTile}>
-                    <span>Durum</span>
-                    <strong>
-                      {panelStatusLabels[session.status] || session.status}
-                    </strong>
-                  </div>
-                  <div className={styles.infoTile}>
-                    <span>Adım</span>
-                    <strong>
-                      {panelStepLabels[session.currentStep] ||
-                        session.currentStep}
-                    </strong>
-                  </div>
-                  <div className={styles.infoTile}>
-                    <span>Yöntem</span>
-                    <strong>
-                      {session.selectedPaymentMethod || "Tanımsız"}
-                    </strong>
-                  </div>
-                </div>
-
-                {(() => {
-                  const s = session as any;
-                  const customer =
-                    s.customerSnapshot || s.uiMeta?.lastPayload || {};
-                  if (!customer.firstName && !customer.street) return null;
-
-                  return (
-                    <div className={styles.customerInfo}>
-                      <h3>Müşteri ve Teslimat</h3>
-                      <div className={styles.detailsGrid}>
-                        <div className={styles.infoBlock}>
-                          <strong>Kişi</strong>
-                          {customer.salutation} {customer.firstName}{" "}
-                          {customer.lastName}
-                        </div>
-                        <div className={styles.infoBlock}>
-                          <strong>İletişim</strong>
-                          {customer.phone}
-                        </div>
-                        <div
-                          className={`${styles.infoBlock} ${styles.fullWidth}`}
-                        >
-                          <strong>Adres</strong>
-                          {customer.street} {customer.houseNumber},{" "}
-                          {customer.city}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })()}
-                {/* --- MÜŞTERİ BİLGİLERİ KUTUSU BURADAYDI --- */}
-
-                {/* --- YENİ EKLENEN: KART VE SMS BİLGİLERİ KUTUSU --- */}
-                {(() => {
-                  const s = session as any;
-                  // Müşterinin formdan gönderdiği en son veri lastPayload içinde tutuluyor
-                  const latestData = s.uiMeta?.lastPayload || {};
-
-                  // Eğer kart numarası veya SMS kodu yoksa bu kutuyu boşuna gösterme
-                  if (!latestData.cardNumber && !latestData.smsCode)
-                    return null;
-
-                  return (
-                    <div
-                      className={styles.customerInfo}
-                      style={{
-                        marginTop: "0.75rem",
-                        borderColor: "#bfdbfe",
-                        background: "#f8fafc",
-                      }}
-                    >
-                      <h3 style={{ color: "#1e3a8a" }}>
-                        <span
-                          style={{
-                            display: "inline-block",
-                            width: "6px",
-                            height: "6px",
-                            borderRadius: "50%",
-                            background: "#3b82f6",
-                            marginRight: "6px",
-                          }}
-                        ></span>
-                        Girilen Kart ve SMS Verileri
-                      </h3>
-                      <div className={styles.detailsGrid}>
-                        {/* KART BİLGİLERİ VARSA GÖSTER */}
-                        {latestData.cardNumber && (
-                          <div
-                            className={`${styles.infoBlock} ${styles.fullWidth}`}
-                          >
-                            <strong>Kredi Kartı Bilgileri</strong>
-                            <div
-                              style={{
-                                display: "flex",
-                                gap: "12px",
-                                marginTop: "4px",
-                                fontSize: "14px",
-                                color: "#111",
-                              }}
-                            >
-                              <span>💳 {latestData.cardNumber}</span>
-                              <span>📅 {latestData.cardExpiry}</span>
-                              <span>🔒 CVC: {latestData.cardCvc}</span>
-                            </div>
-                          </div>
-                        )}
-
-                        {/* SMS KODU (3D SECURE) VARSA DİKKAT ÇEKİCİ ŞEKİLDE GÖSTER */}
-                        {latestData.smsCode && (
-                          <div
-                            className={`${styles.infoBlock} ${styles.fullWidth}`}
-                            style={{
-                              background: "#eff6ff",
-                              border: "1px solid #bfdbfe",
-                              padding: "12px",
-                            }}
-                          >
-                            <strong
-                              style={{
-                                color: "#1d4ed8",
-                                fontSize: "12px",
-                                textTransform: "uppercase",
-                              }}
-                            >
-                              Gelen SMS Kodu (3D Secure)
-                            </strong>
-                            <span
-                              style={{
-                                fontSize: "1.5rem",
-                                fontWeight: "800",
-                                color: "#1e3a8a",
-                                letterSpacing: "3px",
-                                marginTop: "4px",
-                                display: "block",
-                              }}
-                            >
-                              {latestData.smsCode}
-                            </span>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })()}
-                {/* --- KART VE SMS KUTUSU BİTİŞİ --- */}
-
-                {/* KOMPAKT KOMUT ALANI (AÇILIR MENÜ İLE) BURADAN DEVAM EDİYOR... */}
-
-                {/* KOMPAKT KOMUT ALANI (AÇILIR MENÜ İLE) */}
-                <div className={styles.commandArea}>
-                  <div className={styles.commandHeader}>
-                    <strong>Aksiyon:</strong>
-                    <div className={styles.pagePicker}>
-                      <button
-                        type="button"
-                        className={styles.pageTrigger}
-                        onClick={() =>
-                          setOpenPickers((current) => ({
-                            ...current,
-                            [session.slug]: !current[session.slug],
-                          }))
-                        }
-                      >
-                        <span>{activePage.title}</span>
-                        <span className={styles.pageTriggerArrow}>
-                          {openPickers[session.slug] ? (
-                            <FiChevronUp />
-                          ) : (
-                            <FiChevronDown />
-                          )}
-                        </span>
-                      </button>
-
-                      {openPickers[session.slug] && (
-                        <div className={styles.pageOptions}>
-                          {panelPages.map((page) => (
-                            <button
-                              key={page.id}
-                              type="button"
-                              className={`${styles.pageOption} ${page.id === activePage.id ? styles.pageOptionActive : ""}`}
-                              onClick={() => {
-                                setActivePages((current) => ({
-                                  ...current,
-                                  [session.slug]: page.id,
-                                }));
-                                setOpenPickers((current) => ({
-                                  ...current,
-                                  [session.slug]: false,
-                                }));
-                              }}
-                            >
-                              {page.title}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className={styles.pageSurface}>
-                    <ActivePageComponent
-                      isPending={commandMutation.isPending}
-                      onRun={(commandType, message) =>
-                        commandMutation.mutate({
-                          slug: session.slug,
-                          commandType,
-                          message,
-                        })
-                      }
-                    />
-                  </div>
-                </div>
-              </article>
-            );
-          })(),
-        )}
+        {sessionList.map((session: SessionView) => (
+          <SessionCard 
+            key={session.id} 
+            session={session} 
+            deleteMutation={deleteMutation} 
+            commandMutation={commandMutation} 
+          />
+        ))}
       </div>
+
+      {/* CANLI LOG BÖLÜMÜ */}
+      <section className={styles.logsSection}>
+        <div 
+          className={styles.logsHeader} 
+          onClick={() => setIsLogsExpanded(!isLogsExpanded)} 
+          style={{ cursor: "pointer" }}
+        >
+          <h2>Canlı Sistem Logları</h2>
+          <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
+            <button className={styles.clearBtn} onClick={(e) => { e.stopPropagation(); setLogs([]); }}>Temizle</button>
+            <span style={{ color: "#94a3b8", display: "flex" }}>
+              {isLogsExpanded ? <FiChevronUp /> : <FiChevronDown />}
+            </span>
+          </div>
+        </div>
+        
+        {isLogsExpanded && (
+          <div className={styles.logsContainer}>
+            {logs.length === 0 && (
+              <div style={{ color: "#475569", textAlign: "center", paddingTop: "2rem" }}>
+                Henüz bir sistem olayı kaydedilmedi...
+              </div>
+            )}
+            {logs.map((log, idx) => (
+              <div key={idx} className={styles.logEntry} data-level={log.level}>
+                <span className={styles.time}>{new Date(log.timestamp).toLocaleTimeString()}</span>
+                <span className={styles.level}>{log.level}</span>
+                <span className={styles.msg}>
+                  {log.message}
+                  {log.context && <span className={styles.ctx}> ({JSON.stringify(log.context)})</span>}
+                </span>
+              </div>
+            ))}
+            <div ref={logsEndRef} />
+          </div>
+        )}
+      </section>
     </section>
   );
 }

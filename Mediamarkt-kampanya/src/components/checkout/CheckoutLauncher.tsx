@@ -3,6 +3,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { toast } from "sonner";
 import { createCheckoutSession } from "@/storefront/api";
 import { useCartStore } from "@/storefront/state/cart-store";
 import styles from "./CheckoutLauncher.module.scss";
@@ -11,7 +12,7 @@ export function CheckoutLauncher() {
   const router = useRouter();
   const items = useCartStore((state) => state.items);
 
-  // 1. Demo veriler temizlendi, alanlar boş başlatılıyor
+  // 1. Veriler temizlendi, alanlar boş başlatılıyor
   const [customer, setCustomer] = useState({
     salutation: "Herr",
     firstName: "",
@@ -36,6 +37,10 @@ export function CheckoutLauncher() {
     onSuccess: (session) => {
       router.push(`/checkout/${session.slug}`);
     },
+    onError: (error) => {
+      console.error("Failed to create session:", error);
+      toast.error(error instanceof Error ? error.message : "Bestellung konnte nicht vorbereitet werden.");
+    }
   });
 
   // 2. Form gönderimi için handler fonksiyonu (Tip eklendi)

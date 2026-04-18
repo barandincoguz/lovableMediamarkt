@@ -118,7 +118,7 @@ export function SiteFooter() {
       </div>
 
       <div className="container mx-auto px-4 mt-12 pt-6 border-t border-border text-xs text-muted-foreground">
-        © {new Date().getFullYear()} MediaMarkt Klon — Demo-Zwecke
+        © {new Date().getFullYear()} MediaMarkt
       </div>
     </footer>
   );
