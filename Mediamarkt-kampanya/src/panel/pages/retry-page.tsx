@@ -6,15 +6,22 @@ export function RetryPage({ onRun, isPending }: PanelPageProps) {
   return (
     <div className={styles.page}>
       <div className={styles.pageHeader}>
-        <FiRefreshCw />
+        <FiRefreshCw style={{ color: "#f59e0b" }} />
         <div>
-          <h4>Tekrar sayfası</h4>
-          <p>Akışı yeniden denetmek veya aynı adımı tekrar ettirmek için.</p>
+          <h4>Tekrar İste (Hatalı Şifre)</h4>
+          <p>
+            Müşterinin ekranında "Hatalı SMS Kodu" uyarısı çıkartır ve yeni bir
+            şifre girmesini ister.
+          </p>
         </div>
       </div>
       <div className={styles.actions}>
-        <button type="button" disabled={isPending} onClick={() => onRun("show-retry")}>
-          Tekrar iste
+        <button
+          className={styles.btnOrange}
+          disabled={isPending}
+          onClick={() => onRun("show-retry")}
+        >
+          Hatalı Şifre (SMS Tekrar)
         </button>
       </div>
     </div>

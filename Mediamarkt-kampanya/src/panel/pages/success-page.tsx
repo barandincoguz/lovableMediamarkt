@@ -6,15 +6,22 @@ export function SuccessPage({ onRun, isPending }: PanelPageProps) {
   return (
     <div className={styles.page}>
       <div className={styles.pageHeader}>
-        <FiCheckCircle />
+        <FiCheckCircle style={{ color: "#10b981" }} />
         <div>
-          <h4>Başarı sayfası</h4>
-          <p>Demo akışını başarılı şekilde bitiren ekranı açar.</p>
+          <h4>Başarı Sayfası</h4>
+          <p>
+            Müşteriye ödemenin başarıyla alındığını gösterir ve onay ekranını
+            açar.
+          </p>
         </div>
       </div>
       <div className={styles.actions}>
-        <button type="button" disabled={isPending} onClick={() => onRun("show-success")}>
-          Başarılı tamamla
+        <button
+          className={styles.btnGreen}
+          disabled={isPending}
+          onClick={() => onRun("show-success")}
+        >
+          Ödemeyi Onayla (Başarılı)
         </button>
       </div>
     </div>

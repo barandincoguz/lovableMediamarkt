@@ -11,24 +11,24 @@ export const dynamic = "force-dynamic";
 
 const panelCommandSchema = z.object({
   commandType: z.enum(PANEL_COMMANDS),
-  message: z.string().optional()
+  message: z.string().optional(),
 });
 
 export async function POST(
   request: Request,
-  { params }: { params: { slug: string } }
+  { params }: { params: { slug: string } },
 ) {
   const parsed = panelCommandSchema.safeParse(await request.json());
 
   if (!parsed.success) {
     return NextResponse.json(
       { error: "Invalid panel command", details: parsed.error.flatten() },
-      { status: 400 }
+      { status: 400 },
     );
   }
 
   const session = await prisma.checkoutSession.findUnique({
-    where: { slug: params.slug }
+    where: { slug: params.slug },
   });
 
   if (!session) {
@@ -40,10 +40,11 @@ export async function POST(
     session.uiMeta && typeof session.uiMeta === "object"
       ? (session.uiMeta as Record<string, unknown>)
       : {};
+
   const uiMeta = {
     ...currentUiMeta,
     panelMessage: parsed.data.message || null,
-    lastPanelCommand: parsed.data.commandType
+    lastPanelCommand: parsed.data.commandType,
   };
 
   const updatedSession = await prisma.checkoutSession.update({
@@ -51,39 +52,47 @@ export async function POST(
     data: {
       currentStep: commandResult.nextStep,
       status: commandResult.status as never,
-      uiMeta,
+
+      // 1. DÜZELTME: uiMeta'nın sonuna 'as any' eklendi
+      uiMeta: uiMeta as any,
+
       commands: {
         create: {
           commandType: parsed.data.commandType,
-          payload: parsed.data
-        }
+
+          // 2. DÜZELTME: payload'ın sonuna 'as any' eklendi
+          payload: parsed.data as any,
+        },
       },
       paymentState: {
         upsert: {
           update: {
             processingState: commandResult.nextStep,
             panelFlags: {
-              lastCommand: parsed.data.commandType
-            }
+              lastCommand: parsed.data.commandType,
+            },
           },
           create: {
             maskedInputMode: "masked-demo-fields",
             syntheticAttemptProfile: "panel-command",
             processingState: commandResult.nextStep,
             panelFlags: {
-              lastCommand: parsed.data.commandType
-            }
-          }
-        }
-      }
-    }
+              lastCommand: parsed.data.commandType,
+            },
+          },
+        },
+      },
+    },
   });
 
   const sessionView = toSessionView(updatedSession);
   const io = getIO();
   io?.to(`room-${session.slug}`).emit("req-step", { session: sessionView });
+
   if (parsed.data.commandType === "reset-flow") {
-    io?.to(`room-${session.slug}`).emit("session-reset", { session: sessionView });
+    io?.to(`room-${session.slug}`).emit("session-reset", {
+      session: sessionView,
+    });
   }
 
   return NextResponse.json(sessionView);

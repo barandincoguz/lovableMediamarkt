@@ -1,0 +1,77 @@
+{
+  "version": "1.0.0",
+  "lastScanned": 1776520793130,
+  "projectRoot": "/Users/barandincoguz/Desktop/Mediamarkt-proje",
+  "techStack": {
+    "languages": [],
+    "frameworks": [],
+    "packageManager": null,
+    "runtime": null
+  },
+  "build": {
+    "buildCommand": null,
+    "testCommand": null,
+    "lintCommand": null,
+    "devCommand": null,
+    "scripts": {}
+  },
+  "conventions": {
+    "namingStyle": null,
+    "importStyle": null,
+    "testPattern": null,
+    "fileOrganization": null
+  },
+  "structure": {
+    "isMonorepo": false,
+    "workspaces": [],
+    "mainDirectories": [],
+    "gitBranches": null
+  },
+  "customNotes": [],
+  "directoryMap": {
+    "Media-Markt-clone--main": {
+      "path": "Media-Markt-clone--main",
+      "purpose": null,
+      "fileCount": 10,
+      "lastAccessed": 1776520793122,
+      "keyFiles": [
+        "README.md",
+        "next.config.js",
+        "package-lock.json",
+        "package.json",
+        "tsconfig.json"
+      ]
+    },
+    "Mediamarkt-kampanya": {
+      "path": "Mediamarkt-kampanya",
+      "purpose": null,
+      "fileCount": 0,
+      "lastAccessed": 1776520793122,
+      "keyFiles": []
+    },
+    "amazon-kampajne-v2x": {
+      "path": "amazon-kampajne-v2x",
+      "purpose": null,
+      "fileCount": 9,
+      "lastAccessed": 1776520793122,
+      "keyFiles": [
+        "README.md",
+        "nuxt.config.ts",
+        "package.json",
+        "prisma.config.ts",
+        "tsconfig.json"
+      ]
+    },
+    "amazon-kampajne-v2x/app": {
+      "path": "amazon-kampajne-v2x/app",
+      "purpose": "Application code",
+      "fileCount": 1,
+      "lastAccessed": 1776520793122,
+      "keyFiles": [
+        "app.vue"
+      ]
+    }
+  },
+  "hotPaths": [],
+  "userDirectives": []
+}

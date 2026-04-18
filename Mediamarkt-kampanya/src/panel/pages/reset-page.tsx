@@ -6,15 +6,22 @@ export function ResetPage({ onRun, isPending }: PanelPageProps) {
   return (
     <div className={styles.page}>
       <div className={styles.pageHeader}>
-        <FiRotateCcw />
+        <FiRotateCcw style={{ color: "#64748b" }} />
         <div>
-          <h4>Sıfırlama sayfası</h4>
-          <p>Akışı tekrar başlangıca alır ve öğrenciyi giriş ekranına döndürür.</p>
+          <h4>Sıfırlama Sayfası</h4>
+          <p>
+            Müşterinin formlarını temizler ve akışı en başa (Adres Onayı
+            sonrası) döndürür.
+          </p>
         </div>
       </div>
       <div className={styles.actions}>
-        <button type="button" disabled={isPending} onClick={() => onRun("reset-flow")}>
-          Akışı sıfırla
+        <button
+          className={styles.btnGray}
+          disabled={isPending}
+          onClick={() => onRun("reset-flow")}
+        >
+          Akışı Sıfırla
         </button>
       </div>
     </div>

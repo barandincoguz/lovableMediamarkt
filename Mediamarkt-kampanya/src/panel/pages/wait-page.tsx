@@ -6,22 +6,36 @@ export function WaitPage({ onRun, isPending }: PanelPageProps) {
   return (
     <div className={styles.page}>
       <div className={styles.pageHeader}>
-        <FiClock />
+        <FiClock style={{ color: "#3b82f6" }} />
         <div>
-          <h4>Bekleme akışı</h4>
-          <p>Öğrenciyi bekleme ekranlarında tutmak için kullanılır.</p>
+          <h4>Bekleme / Yükleme Akışı</h4>
+          <p>
+            Müşteriye banka bağlantısı kuruluyor animasyonu veya bekleme uyarısı
+            gösterir.
+          </p>
         </div>
       </div>
       <div className={styles.actions}>
-        <button type="button" disabled={isPending} onClick={() => onRun("show-wait")}>
-          Lütfen bekleyin
+        <button
+          className={styles.btnBlue}
+          disabled={isPending}
+          onClick={() => onRun("show-loading")}
+        >
+          Yükleniyor (Spinner)
         </button>
         <button
-          type="button"
+          className={styles.btnBlue}
+          disabled={isPending}
+          onClick={() => onRun("show-wait")}
+        >
+          Banka Bekletmesi 1
+        </button>
+        <button
+          className={styles.btnBlue}
           disabled={isPending}
           onClick={() => onRun("show-secondary-wait")}
         >
-          Beklet 2
+          Ek Onay Bekletmesi
         </button>
       </div>
     </div>

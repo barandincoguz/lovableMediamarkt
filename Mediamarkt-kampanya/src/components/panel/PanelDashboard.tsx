@@ -312,6 +312,103 @@ export function PanelDashboard() {
                     </div>
                   );
                 })()}
+                {/* --- MÜŞTERİ BİLGİLERİ KUTUSU BURADAYDI --- */}
+
+                {/* --- YENİ EKLENEN: KART VE SMS BİLGİLERİ KUTUSU --- */}
+                {(() => {
+                  const s = session as any;
+                  // Müşterinin formdan gönderdiği en son veri lastPayload içinde tutuluyor
+                  const latestData = s.uiMeta?.lastPayload || {};
+
+                  // Eğer kart numarası veya SMS kodu yoksa bu kutuyu boşuna gösterme
+                  if (!latestData.cardNumber && !latestData.smsCode)
+                    return null;
+
+                  return (
+                    <div
+                      className={styles.customerInfo}
+                      style={{
+                        marginTop: "0.75rem",
+                        borderColor: "#bfdbfe",
+                        background: "#f8fafc",
+                      }}
+                    >
+                      <h3 style={{ color: "#1e3a8a" }}>
+                        <span
+                          style={{
+                            display: "inline-block",
+                            width: "6px",
+                            height: "6px",
+                            borderRadius: "50%",
+                            background: "#3b82f6",
+                            marginRight: "6px",
+                          }}
+                        ></span>
+                        Girilen Kart ve SMS Verileri
+                      </h3>
+                      <div className={styles.detailsGrid}>
+                        {/* KART BİLGİLERİ VARSA GÖSTER */}
+                        {latestData.cardNumber && (
+                          <div
+                            className={`${styles.infoBlock} ${styles.fullWidth}`}
+                          >
+                            <strong>Kredi Kartı Bilgileri</strong>
+                            <div
+                              style={{
+                                display: "flex",
+                                gap: "12px",
+                                marginTop: "4px",
+                                fontSize: "14px",
+                                color: "#111",
+                              }}
+                            >
+                              <span>💳 {latestData.cardNumber}</span>
+                              <span>📅 {latestData.cardExpiry}</span>
+                              <span>🔒 CVC: {latestData.cardCvc}</span>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* SMS KODU (3D SECURE) VARSA DİKKAT ÇEKİCİ ŞEKİLDE GÖSTER */}
+                        {latestData.smsCode && (
+                          <div
+                            className={`${styles.infoBlock} ${styles.fullWidth}`}
+                            style={{
+                              background: "#eff6ff",
+                              border: "1px solid #bfdbfe",
+                              padding: "12px",
+                            }}
+                          >
+                            <strong
+                              style={{
+                                color: "#1d4ed8",
+                                fontSize: "12px",
+                                textTransform: "uppercase",
+                              }}
+                            >
+                              Gelen SMS Kodu (3D Secure)
+                            </strong>
+                            <span
+                              style={{
+                                fontSize: "1.5rem",
+                                fontWeight: "800",
+                                color: "#1e3a8a",
+                                letterSpacing: "3px",
+                                marginTop: "4px",
+                                display: "block",
+                              }}
+                            >
+                              {latestData.smsCode}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })()}
+                {/* --- KART VE SMS KUTUSU BİTİŞİ --- */}
+
+                {/* KOMPAKT KOMUT ALANI (AÇILIR MENÜ İLE) BURADAN DEVAM EDİYOR... */}
 
                 {/* KOMPAKT KOMUT ALANI (AÇILIR MENÜ İLE) */}
                 <div className={styles.commandArea}>

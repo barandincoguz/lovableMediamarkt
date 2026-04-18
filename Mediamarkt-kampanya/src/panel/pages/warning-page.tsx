@@ -6,15 +6,22 @@ export function WarningPage({ onRun, isPending }: PanelPageProps) {
   return (
     <div className={styles.page}>
       <div className={styles.pageHeader}>
-        <FiAlertTriangle />
+        <FiAlertTriangle style={{ color: "#ef4444" }} />
         <div>
-          <h4>Uyarı sayfası</h4>
-          <p>Risk veya inceleme gerektiğinde uyarı durumunu gösterir.</p>
+          <h4>İşlem Reddedildi (Uyarı)</h4>
+          <p>
+            Müşteriye bankanın ödemeyi reddettiğini (bakiye yetersiz, red vb.)
+            gösteren hata kartı.
+          </p>
         </div>
       </div>
       <div className={styles.actions}>
-        <button type="button" disabled={isPending} onClick={() => onRun("show-warning")}>
-          Uyarıya geçir
+        <button
+          className={styles.btnRed}
+          disabled={isPending}
+          onClick={() => onRun("show-warning")}
+        >
+          Ödeme Reddedildi
         </button>
       </div>
     </div>

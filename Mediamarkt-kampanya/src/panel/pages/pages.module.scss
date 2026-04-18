@@ -1,50 +1,125 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 1.25rem;
+  background: #ffffff;
+  border-radius: 0.5rem;
 }
 
 .pageHeader {
+  display: flex;
   align-items: flex-start;
-  display: grid;
-  gap: 0.65rem;
-  grid-template-columns: 1.1rem 1fr;
+  gap: 0.85rem;
 
   svg {
-    color: #4b5563;
-    font-size: 1rem;
-    margin-top: 0.2rem;
+    color: #3b82f6;
+    font-size: 1.4rem;
+    flex-shrink: 0;
+    margin-top: 0.1rem;
   }
 
   h4 {
-    font-size: 0.85rem;
-    margin-bottom: 0.12rem;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 0.25rem;
   }
 
   p {
-    color: #6b7280;
-    font-size: 0.74rem;
-    line-height: 1.35;
+    color: #64748b;
+    font-size: 0.8rem;
+    line-height: 1.4;
+  }
+}
+
+.inputGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+
+  textarea {
+    width: 100%;
+    min-height: 80px;
+    padding: 0.75rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.5rem;
+    font-size: 0.85rem;
+    color: #0f172a;
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.2s;
+
+    &:focus {
+      border-color: #3b82f6;
+    }
   }
 }
 
 .actions {
   display: grid;
-  gap: 0.5rem;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
 
   button {
     align-items: center;
-    background: #fff;
-    border: 1px solid rgba(0, 0, 0, 0.08);
-    border-radius: 0.85rem;
+    border: none;
+    border-radius: 0.5rem;
     cursor: pointer;
     display: inline-flex;
-    font-size: 0.76rem;
-    font-weight: 800;
+    font-size: 0.85rem;
+    font-weight: 700;
     justify-content: center;
     min-height: 44px;
-    padding: 0.65rem;
+    padding: 0.5rem 1rem;
     text-align: center;
+    transition: all 0.2s;
+    color: #ffffff;
+  }
+}
+
+/* Farklı Aksiyonlar İçin Buton Renkleri */
+.btnBlue {
+  background: #3b82f6;
+  &:hover {
+    background: #2563eb;
+  }
+  &:disabled {
+    opacity: 0.5;
+  }
+}
+.btnRed {
+  background: #ef4444;
+  &:hover {
+    background: #dc2626;
+  }
+  &:disabled {
+    opacity: 0.5;
+  }
+}
+.btnOrange {
+  background: #f59e0b;
+  &:hover {
+    background: #d97706;
+  }
+  &:disabled {
+    opacity: 0.5;
+  }
+}
+.btnGreen {
+  background: #10b981;
+  &:hover {
+    background: #059669;
+  }
+  &:disabled {
+    opacity: 0.5;
+  }
+}
+.btnGray {
+  background: #64748b;
+  &:hover {
+    background: #475569;
+  }
+  &:disabled {
+    opacity: 0.5;
   }
 }
