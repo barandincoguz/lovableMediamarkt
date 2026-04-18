@@ -1,0 +1,19 @@
+@use "sass:map";
+
+@use "./vars";
+@use "@sym/src/styles/scss/symmetrix";
+
+.animate__step_fast {
+  --animate-duration: 0.5s;
+  --animate-delay: 0.5s;
+}
+
+button {
+  &:disabled {
+    opacity: 0.5;
+  }
+}
+
+.break-all {
+  word-break: break-all;
+}

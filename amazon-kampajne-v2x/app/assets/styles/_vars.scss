@@ -1,0 +1,121 @@
+@use "sass:map";
+
+@use "@sym/src/styles/scss/abstracts/colors" as *;
+@use "@sym/src/styles/scss/abstracts/vars" as *;
+
+//$enabled_colors: ("white", "black", "transparent", "current", "base", "violet", "red", "gray", "cyan", "green");
+
+$colors: map.merge(
+  $colors,
+  (
+    "base": (
+      50: oklch(0.97 0.014 254.604),
+      100: oklch(0.932 0.032 255.585),
+      200: oklch(0.882 0.059 254.128),
+      300: oklch(0.809 0.105 251.813),
+      400: oklch(0.707 0.165 254.624),
+      500: oklch(0.623 0.214 259.815),
+      600: oklch(0.546 0.245 262.881),
+      700: oklch(0.488 0.243 264.376),
+      800: oklch(0.424 0.199 265.638),
+      900: oklch(0.379 0.146 265.522),
+      950: oklch(0.282 0.091 267.935),
+    ),
+    /*     --bankid-colors-purple-50: #F9F5FF;
+    --bankid-colors-purple-100: #F3EDFF;
+    --bankid-colors-purple-150: #EFE7FF;
+    --bankid-colors-purple-200: #EBE1FF;
+    --bankid-colors-purple-250: #E7DAFF;
+    --bankid-colors-purple-300: #DBC7FF;
+    --bankid-colors-purple-350: #CEB4FF;
+    --bankid-colors-purple-400: #C09FFF;
+    --bankid-colors-purple-450: #AC85E9;
+    --bankid-colors-purple-500: #9769D1;
+    --bankid-colors-purple-550: #814DB9;
+    --bankid-colors-purple-600: #6B31A0;
+    --bankid-colors-purple-650: #551488;
+    --bankid-colors-purple-700: #4F147A;
+    --bankid-colors-purple-750: #47146A;
+    --bankid-colors-purple-800: #41145D;
+    --bankid-colors-purple-850: #39134C;
+    --bankid-colors-purple-900: #2E103D;
+    --bankid-colors-purple-950: #210B2B;
+    --bankid-colors-purple-1000: #14071B; */
+      /* 50: #f9f5ff,
+      100: #f3edff,
+      200: #ebe1ff,
+      300: #dbc7ff,
+      400: #c09fff,
+      500: #9769d1,
+      600: #6b31a0,
+      700: #4f147a,
+      800: #39134c,
+      900: #210b2b,
+      950: #14071b, */
+      "purple":
+      (
+        50: #f9f5ff,
+        100: #f3edff,
+        150: #efe7ff,
+        200: #ebe1ff,
+        250: #e7daff,
+        300: #dbc7ff,
+        350: #ceb4ff,
+        400: #c09fff,
+        450: #ac85e9,
+        500: #9769d1,
+        550: #814db9,
+        600: #6b31a0,
+        650: #551488,
+        700: #4f147a,
+        750: #47146a,
+        800: #41145d,
+        850: #39134c,
+        900: #2e103d,
+        950: #210b2b,
+        1000: #14071b,
+      ),
+    "gray": (
+      50: #fafafa,
+      100: #f4f4f5,
+      200: #e4e4e7,
+      300: #d4d4d8,
+      400: #a1a1aa,
+      500: #71717a,
+      600: #52525b,
+      700: #3f3f46,
+      800: #27272a,
+      900: #18181b,
+      950: #0d0d0e,
+    ),
+  )
+);
+
+$theming: map.merge(
+  $theming,
+  (
+    fontFamily: (
+      "Inter",
+      -apple-system,
+      BlinkMacSystemFont,
+      Roboto,
+      Ubuntu,
+      sans-serif,
+    ),
+    fontSize: 1rem,
+    colorScheme: (
+      light: (
+        bgColor: white,
+        textColor: var(--sym-gray-800),
+        headingColor: var(--sym-gray-950),
+        borderColor: var(--sym-gray-300),
+      ),
+      dark: (
+        bgColor: var(--sym-gray-950),
+        textColor: var(--sym-gray-400),
+        headingColor: white,
+        borderColor: var(--sym-gray-800),
+      ),
+    ),
+  )
+);

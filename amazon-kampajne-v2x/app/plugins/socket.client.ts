@@ -1,0 +1,15 @@
+import { io } from 'socket.io-client'
+
+export default defineNuxtPlugin(() => {
+  const socket = io()
+
+  /* socket.on('connect', () => {
+    console.log('Socket connected:', socket.id)
+  }) */
+
+  return {
+    provide: {
+      socket
+    }
+  }
+})
