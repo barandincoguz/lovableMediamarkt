@@ -1,0 +1,181 @@
+.page {
+  background:
+    linear-gradient(180deg, #fff 0%, #fff 18%, #f5f5f5 100%);
+  min-height: 100vh;
+}
+
+.hero {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: 1.4fr 0.95fr;
+  margin: 0 auto;
+  max-width: 1400px;
+  padding: 1rem 1.5rem 0;
+}
+
+.heroMain {
+  background:
+    radial-gradient(circle at top right, rgba(255, 255, 255, 0.22), transparent 34%),
+    linear-gradient(135deg, #df0000 0%, #8f0e12 52%, #1a1a1a 100%);
+  border-radius: 1.6rem;
+  color: $color-white;
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: 1.1fr 0.9fr;
+  overflow: hidden;
+  padding: 2.2rem;
+}
+
+.heroCopy {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  justify-content: center;
+
+  h1 {
+    font-size: clamp(2.1rem, 4vw, 4rem);
+    line-height: 0.95;
+  }
+
+  p {
+    color: rgba(255, 255, 255, 0.88);
+    max-width: 42ch;
+  }
+}
+
+.eyebrow {
+  color: #ffd66c;
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.ctaRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+
+  a {
+    border-radius: 999px;
+    font-weight: 800;
+    padding: 0.9rem 1.2rem;
+  }
+}
+
+.primaryCta {
+  background: linear-gradient(135deg, #ffd66c 0%, #f0b300 100%);
+  color: $color-black;
+}
+
+.secondaryCta {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: $color-white;
+}
+
+.heroSpotlight {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 1.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  justify-content: space-between;
+  padding: 1.25rem;
+
+  img {
+    border-radius: 1rem;
+    height: auto;
+    width: 100%;
+  }
+
+  span {
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 0.88rem;
+  }
+
+  strong {
+    font-size: 1.35rem;
+  }
+}
+
+.heroSide {
+  display: grid;
+  gap: 1rem;
+}
+
+.promoCard,
+.quickFacts {
+  background: $color-white;
+  border: 1px solid rgba(0, 0, 0, 0.05);
+  border-radius: 1.6rem;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.06);
+  padding: 1.4rem;
+}
+
+.promoCard {
+  background:
+    radial-gradient(circle at top right, rgba(223, 0, 0, 0.08), transparent 36%),
+    $color-white;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+
+  h2 {
+    font-size: 1.45rem;
+  }
+}
+
+.badge {
+  color: $background-primary-color;
+  font-size: 0.82rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.factsGrid {
+  display: grid;
+  gap: 0.85rem;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 1rem;
+}
+
+.fact {
+  background: #f7f7f7;
+  border-radius: 1rem;
+  padding: 1rem;
+
+  strong {
+    display: block;
+    font-size: 1.4rem;
+    margin-bottom: 0.35rem;
+  }
+
+  span {
+    color: $white-gray;
+    font-size: 0.88rem;
+  }
+}
+
+.sectionSpacer {
+  height: 0.5rem;
+}
+
+@media (max-width: 1080px) {
+  .hero,
+  .heroMain {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .factsGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .heroMain {
+    padding: 1.4rem;
+  }
+}

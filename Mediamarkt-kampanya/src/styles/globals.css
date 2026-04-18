@@ -1,0 +1,110 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 0 0% 10%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 10%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 10%;
+
+    /* MediaMarkt red */
+    --primary: 0 100% 45%;
+    --primary-foreground: 0 0% 100%;
+    --primary-dark: 0 100% 38%;
+
+    --secondary: 0 0% 96%;
+    --secondary-foreground: 0 0% 10%;
+
+    --muted: 0 0% 96%;
+    --muted-foreground: 0 0% 40%;
+
+    --accent: 0 0% 96%;
+    --accent-foreground: 0 0% 10%;
+
+    --destructive: 0 84% 50%;
+    --destructive-foreground: 0 0% 100%;
+
+    --success: 142 71% 38%;
+    --warning: 45 100% 50%;
+
+    --border: 0 0% 90%;
+    --input: 0 0% 90%;
+    --ring: 0 100% 45%;
+
+    --radius: 0.5rem;
+
+    --header-bg: 0 100% 45%;
+    --topbar-bg: 0 0% 7%;
+    --price-red: 0 100% 45%;
+    --rating-star: 0 100% 45%;
+
+    /* legacy alias kept so earlier bg-brand-red usages still resolve */
+    --brand-red: 0 100% 45%;
+
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 240 5.3% 26.1%;
+    --sidebar-primary: 240 5.9% 10%;
+    --sidebar-primary-foreground: 0 0% 98%;
+    --sidebar-accent: 240 4.8% 95.9%;
+    --sidebar-accent-foreground: 240 5.9% 10%;
+    --sidebar-border: 220 13% 91%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+
+  .dark {
+    --background: 0 0% 7%;
+    --foreground: 0 0% 98%;
+    --card: 0 0% 10%;
+    --card-foreground: 0 0% 98%;
+    --popover: 0 0% 10%;
+    --popover-foreground: 0 0% 98%;
+    --primary: 0 100% 50%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 0 0% 15%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 0 0% 15%;
+    --muted-foreground: 0 0% 65%;
+    --accent: 0 0% 15%;
+    --accent-foreground: 0 0% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 18%;
+    --input: 0 0% 18%;
+    --ring: 0 100% 50%;
+  }
+}
+
+@layer base {
+  body {
+    @apply bg-background text-foreground;
+    font-family: "Inter", system-ui, -apple-system, sans-serif;
+  }
+}
+
+@layer components {
+  .product-card {
+    @apply bg-card border border-border rounded-md p-4 flex flex-col hover:shadow-md transition-shadow;
+  }
+
+  .price-current {
+    @apply text-2xl font-bold;
+    color: hsl(var(--price-red));
+  }
+
+  .discount-badge {
+    @apply inline-flex items-center justify-center text-xs font-bold text-white px-1.5 py-0.5 rounded;
+    background-color: hsl(var(--price-red));
+  }
+
+  .tag-badge {
+    @apply inline-flex items-center text-xs font-medium px-2 py-1 rounded-full border;
+    border-color: hsl(var(--price-red));
+    color: hsl(var(--price-red));
+  }
+}

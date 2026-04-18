@@ -1,0 +1,77 @@
+import type {
+  CheckoutSessionPayload,
+  PanelCommandPayload,
+  SessionView,
+  StepSubmitPayload
+} from "@/contracts/session";
+
+async function handleResponse<T>(response: Response): Promise<T> {
+  if (!response.ok) {
+    const payload = await response.json().catch(() => ({}));
+    throw new Error(payload.error || "Request failed");
+  }
+
+  return response.json();
+}
+
+export async function createCheckoutSession(payload: CheckoutSessionPayload) {
+  const response = await fetch("/api/checkout-sessions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(payload)
+  });
+
+  return handleResponse<SessionView>(response);
+}
+
+export async function fetchCheckoutSession(slug: string) {
+  const response = await fetch(`/api/checkout-sessions/${slug}`, {
+    cache: "no-store"
+  });
+
+  return handleResponse<SessionView>(response);
+}
+
+export async function submitCheckoutStep(
+  slug: string,
+  stepKey: string,
+  payload: StepSubmitPayload
+) {
+  const response = await fetch(
+    `/api/checkout-sessions/${slug}/steps/${stepKey}/submit`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(payload)
+    }
+  );
+
+  return handleResponse<SessionView>(response);
+}
+
+export async function fetchPanelSessions() {
+  const response = await fetch("/api/panel/sessions", {
+    cache: "no-store"
+  });
+
+  return handleResponse<SessionView[]>(response);
+}
+
+export async function sendPanelCommand(
+  slug: string,
+  payload: PanelCommandPayload
+) {
+  const response = await fetch(`/api/panel/sessions/${slug}/commands`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(payload)
+  });
+
+  return handleResponse<SessionView>(response);
+}

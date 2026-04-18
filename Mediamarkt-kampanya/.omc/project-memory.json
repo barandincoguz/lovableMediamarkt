@@ -1,0 +1,298 @@
+{
+  "version": "1.0.0",
+  "lastScanned": 1776536087483,
+  "projectRoot": "/Users/barandincoguz/Desktop/Mediamarkt-proje/Mediamarkt-kampanya",
+  "techStack": {
+    "languages": [
+      {
+        "name": "JavaScript/TypeScript",
+        "version": null,
+        "confidence": "high",
+        "markers": [
+          "package.json"
+        ]
+      },
+      {
+        "name": "TypeScript",
+        "version": null,
+        "confidence": "high",
+        "markers": [
+          "tsconfig.json"
+        ]
+      }
+    ],
+    "frameworks": [
+      {
+        "name": "next",
+        "version": "14.2.30",
+        "category": "fullstack"
+      },
+      {
+        "name": "react",
+        "version": "18.3.1",
+        "category": "frontend"
+      },
+      {
+        "name": "react-dom",
+        "version": "18.3.1",
+        "category": "frontend"
+      }
+    ],
+    "packageManager": "npm",
+    "runtime": null
+  },
+  "build": {
+    "buildCommand": "npm run build",
+    "testCommand": null,
+    "lintCommand": null,
+    "devCommand": "npm run dev",
+    "scripts": {
+      "dev": "NODE_ENV=development node server.js",
+      "build": "next build",
+      "start": "NODE_ENV=production node server.js",
+      "prisma:generate": "prisma generate",
+      "prisma:migrate": "prisma migrate dev",
+      "prisma:seed": "prisma db seed"
+    }
+  },
+  "conventions": {
+    "namingStyle": null,
+    "importStyle": null,
+    "testPattern": null,
+    "fileOrganization": "type-based"
+  },
+  "structure": {
+    "isMonorepo": false,
+    "workspaces": [],
+    "mainDirectories": [
+      "src"
+    ],
+    "gitBranches": null
+  },
+  "customNotes": [],
+  "directoryMap": {
+    "prisma": {
+      "path": "prisma",
+      "purpose": null,
+      "fileCount": 3,
+      "lastAccessed": 1776536087470,
+      "keyFiles": [
+        "dev.db",
+        "schema.prisma",
+        "seed.ts"
+      ]
+    },
+    "src": {
+      "path": "src",
+      "purpose": "Source code",
+      "fileCount": 1,
+      "lastAccessed": 1776536087473,
+      "keyFiles": []
+    },
+    "src/app": {
+      "path": "src/app",
+      "purpose": "Application code",
+      "fileCount": 8,
+      "lastAccessed": 1776536087474,
+      "keyFiles": [
+        "error.module.scss",
+        "error.tsx",
+        "global-error.tsx"
+      ]
+    },
+    "src/assets": {
+      "path": "src/assets",
+      "purpose": "Static assets",
+      "fileCount": 5,
+      "lastAccessed": 1776536087474,
+      "keyFiles": [
+        "logo-red.png",
+        "logo.png",
+        "mailbox.png"
+      ]
+    },
+    "src/components": {
+      "path": "src/components",
+      "purpose": "UI components",
+      "fileCount": 1,
+      "lastAccessed": 1776536087474,
+      "keyFiles": []
+    },
+    "src/lib": {
+      "path": "src/lib",
+      "purpose": "Library code",
+      "fileCount": 6,
+      "lastAccessed": 1776536087474,
+      "keyFiles": [
+        "format.ts",
+        "panel-auth-shared.ts",
+        "panel-auth.ts"
+      ]
+    }
+  },
+  "hotPaths": [
+    {
+      "path": "src/components/layout/StoreHeader.tsx",
+      "accessCount": 6,
+      "lastAccessed": 1776537711990,
+      "type": "file"
+    },
+    {
+      "path": "src/app/layout.tsx",
+      "accessCount": 2,
+      "lastAccessed": 1776536437509,
+      "type": "file"
+    },
+    {
+      "path": "src/app/page.tsx",
+      "accessCount": 2,
+      "lastAccessed": 1776536806679,
+      "type": "file"
+    },
+    {
+      "path": "src/styles/globals.css",
+      "accessCount": 2,
+      "lastAccessed": 1776537684214,
+      "type": "file"
+    },
+    {
+      "path": "package.json",
+      "accessCount": 1,
+      "lastAccessed": 1776536101817,
+      "type": "file"
+    },
+    {
+      "path": "next.config.js",
+      "accessCount": 1,
+      "lastAccessed": 1776536114324,
+      "type": "file"
+    },
+    {
+      "path": "src/components/layout/StoreHeader.module.scss",
+      "accessCount": 1,
+      "lastAccessed": 1776536119184,
+      "type": "file"
+    },
+    {
+      "path": "src/app/page.module.scss",
+      "accessCount": 1,
+      "lastAccessed": 1776536279293,
+      "type": "file"
+    },
+    {
+      "path": "tsconfig.json",
+      "accessCount": 1,
+      "lastAccessed": 1776536280008,
+      "type": "file"
+    },
+    {
+      "path": "src/styles/globals.scss",
+      "accessCount": 1,
+      "lastAccessed": 1776536299279,
+      "type": "file"
+    },
+    {
+      "path": "src/styles/base.scss",
+      "accessCount": 1,
+      "lastAccessed": 1776536299484,
+      "type": "file"
+    },
+    {
+      "path": "src/storefront/state/cart-store.ts",
+      "accessCount": 1,
+      "lastAccessed": 1776536300458,
+      "type": "file"
+    },
+    {
+      "path": "tailwind.config.ts",
+      "accessCount": 1,
+      "lastAccessed": 1776536403753,
+      "type": "file"
+    },
+    {
+      "path": "postcss.config.js",
+      "accessCount": 1,
+      "lastAccessed": 1776536404426,
+      "type": "file"
+    },
+    {
+      "path": "components.json",
+      "accessCount": 1,
+      "lastAccessed": 1776536415718,
+      "type": "file"
+    },
+    {
+      "path": "src/lib/utils.ts",
+      "accessCount": 1,
+      "lastAccessed": 1776536438295,
+      "type": "file"
+    },
+    {
+      "path": "src/components/ui",
+      "accessCount": 1,
+      "lastAccessed": 1776536456809,
+      "type": "directory"
+    },
+    {
+      "path": "src/app",
+      "accessCount": 1,
+      "lastAccessed": 1776536615892,
+      "type": "directory"
+    },
+    {
+      "path": "src/core/catalog/service.ts",
+      "accessCount": 1,
+      "lastAccessed": 1776536616509,
+      "type": "file"
+    },
+    {
+      "path": "src",
+      "accessCount": 1,
+      "lastAccessed": 1776536794196,
+      "type": "directory"
+    },
+    {
+      "path": "server.js",
+      "accessCount": 1,
+      "lastAccessed": 1776536862544,
+      "type": "file"
+    },
+    {
+      "path": "src/components/catalog/ProductRail.tsx",
+      "accessCount": 1,
+      "lastAccessed": 1776537629052,
+      "type": "file"
+    },
+    {
+      "path": "src/lib/format.ts",
+      "accessCount": 1,
+      "lastAccessed": 1776537629428,
+      "type": "file"
+    },
+    {
+      "path": "src/contracts/catalog.ts",
+      "accessCount": 1,
+      "lastAccessed": 1776537635860,
+      "type": "file"
+    },
+    {
+      "path": "src/components/layout/SiteFooter.tsx",
+      "accessCount": 1,
+      "lastAccessed": 1776537729920,
+      "type": "file"
+    },
+    {
+      "path": "src/components/catalog/ProductCardTw.tsx",
+      "accessCount": 1,
+      "lastAccessed": 1776537740354,
+      "type": "file"
+    },
+    {
+      "path": "src/components/catalog/ProductSectionTw.tsx",
+      "accessCount": 1,
+      "lastAccessed": 1776537743969,
+      "type": "file"
+    }
+  ],
+  "userDirectives": []
+}

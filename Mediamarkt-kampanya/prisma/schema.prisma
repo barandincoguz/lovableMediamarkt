@@ -1,0 +1,93 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum SessionStatus {
+  ACTIVE
+  WAITING
+  WARNING
+  RETRY
+  SUCCESS
+}
+
+model Category {
+  id          Int       @id @default(autoincrement())
+  slug        String    @unique
+  name        String
+  description String?
+  imageUrl    String
+  sortOrder   Int       @default(0)
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  products    Product[]
+}
+
+model Product {
+  id           Int       @id @default(autoincrement())
+  slug         String    @unique
+  sku          String    @unique
+  name         String
+  description  String
+  imageUrl     String
+  priceInCents Int
+  currency     String    @default("EUR")
+  badge        String?
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  categoryId   Int
+  category     Category  @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+}
+
+model CheckoutSession {
+  id                    Int               @id @default(autoincrement())
+  slug                  String            @unique
+  status                SessionStatus     @default(ACTIVE)
+  currentStep           String            @default("intro")
+  selectedPaymentMethod String?
+  cartSnapshot          Json
+  customerSnapshot      Json?
+  uiMeta                Json?
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+  events                SessionEvent[]
+  commands              PanelCommandLog[]
+  paymentState          DemoPaymentState?
+}
+
+model DemoPaymentState {
+  id                      Int             @id @default(autoincrement())
+  sessionId               Int             @unique
+  maskedInputMode         String          @default("masked-demo-fields")
+  syntheticAttemptProfile String?
+  processingState         String          @default("idle")
+  panelFlags              Json?
+  createdAt               DateTime        @default(now())
+  updatedAt               DateTime        @updatedAt
+  session                 CheckoutSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+}
+
+model SessionEvent {
+  id        Int             @id @default(autoincrement())
+  sessionId Int
+  stepKey   String
+  eventType String
+  payload   Json
+  createdAt DateTime        @default(now())
+  session   CheckoutSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+}
+
+model PanelCommandLog {
+  id          Int             @id @default(autoincrement())
+  sessionId   Int
+  commandType String
+  payload     Json?
+  createdAt   DateTime        @default(now())
+  session     CheckoutSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+}
