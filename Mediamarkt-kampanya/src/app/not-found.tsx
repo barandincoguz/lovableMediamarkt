@@ -11,7 +11,6 @@ export default function NotFound() {
         </p>
         <div className={styles.actions}>
           <a href="/">Zur Startseite</a>
-          <a href="/panel-login">Zum Panel</a>
         </div>
       </div>
     </div>

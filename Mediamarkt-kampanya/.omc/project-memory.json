@@ -132,27 +132,171 @@
   },
   "hotPaths": [
     {
-      "path": "src/components/layout/StoreHeader.tsx",
-      "accessCount": 6,
-      "lastAccessed": 1776537711990,
+      "path": "src/components/panel/PanelDashboard.tsx",
+      "accessCount": 24,
+      "lastAccessed": 1776630006665,
       "type": "file"
     },
     {
-      "path": "src/app/layout.tsx",
-      "accessCount": 2,
-      "lastAccessed": 1776536437509,
+      "path": "",
+      "accessCount": 13,
+      "lastAccessed": 1776623489639,
+      "type": "directory"
+    },
+    {
+      "path": "src/components/catalog/ProductCardTw.tsx",
+      "accessCount": 12,
+      "lastAccessed": 1776627365231,
+      "type": "file"
+    },
+    {
+      "path": "src/components/layout/StoreHeader.tsx",
+      "accessCount": 11,
+      "lastAccessed": 1776627636904,
+      "type": "file"
+    },
+    {
+      "path": "src",
+      "accessCount": 11,
+      "lastAccessed": 1776628691534,
+      "type": "directory"
+    },
+    {
+      "path": "src/components/checkout/CheckoutExperience.tsx",
+      "accessCount": 10,
+      "lastAccessed": 1776627521764,
+      "type": "file"
+    },
+    {
+      "path": "src/core/catalog/service.ts",
+      "accessCount": 8,
+      "lastAccessed": 1776623658464,
+      "type": "file"
+    },
+    {
+      "path": "src/storefront/api.ts",
+      "accessCount": 7,
+      "lastAccessed": 1776624353566,
       "type": "file"
     },
     {
       "path": "src/app/page.tsx",
-      "accessCount": 2,
-      "lastAccessed": 1776536806679,
+      "accessCount": 7,
+      "lastAccessed": 1776627370391,
       "type": "file"
     },
     {
       "path": "src/styles/globals.css",
+      "accessCount": 6,
+      "lastAccessed": 1776622425965,
+      "type": "file"
+    },
+    {
+      "path": "src/app/panel/page.tsx",
+      "accessCount": 6,
+      "lastAccessed": 1776627387213,
+      "type": "file"
+    },
+    {
+      "path": "src/app/layout.tsx",
+      "accessCount": 6,
+      "lastAccessed": 1776627518617,
+      "type": "file"
+    },
+    {
+      "path": "prisma/schema.prisma",
+      "accessCount": 5,
+      "lastAccessed": 1776623455729,
+      "type": "file"
+    },
+    {
+      "path": "src/contracts/catalog.ts",
+      "accessCount": 5,
+      "lastAccessed": 1776623457445,
+      "type": "file"
+    },
+    {
+      "path": "src/app/api/panel/sessions/route.ts",
+      "accessCount": 5,
+      "lastAccessed": 1776623470372,
+      "type": "file"
+    },
+    {
+      "path": "src/lib/panel-auth.ts",
+      "accessCount": 4,
+      "lastAccessed": 1776623470265,
+      "type": "file"
+    },
+    {
+      "path": "src/components/checkout/CheckoutLauncher.tsx",
+      "accessCount": 4,
+      "lastAccessed": 1776627366494,
+      "type": "file"
+    },
+    {
+      "path": "tailwind.config.ts",
+      "accessCount": 3,
+      "lastAccessed": 1776600936827,
+      "type": "file"
+    },
+    {
+      "path": "src/storefront/state/cart-store.ts",
+      "accessCount": 3,
+      "lastAccessed": 1776622313521,
+      "type": "file"
+    },
+    {
+      "path": "src/components/layout/SiteFooter.tsx",
+      "accessCount": 3,
+      "lastAccessed": 1776627373729,
+      "type": "file"
+    },
+    {
+      "path": "src/app/page.module.scss",
       "accessCount": 2,
-      "lastAccessed": 1776537684214,
+      "lastAccessed": 1776599138977,
+      "type": "file"
+    },
+    {
+      "path": "src/styles/globals.scss",
+      "accessCount": 2,
+      "lastAccessed": 1776599139447,
+      "type": "file"
+    },
+    {
+      "path": "src/lib/format.ts",
+      "accessCount": 2,
+      "lastAccessed": 1776600041389,
+      "type": "file"
+    },
+    {
+      "path": "src/lib/panel-auth-shared.ts",
+      "accessCount": 2,
+      "lastAccessed": 1776623477578,
+      "type": "file"
+    },
+    {
+      "path": "src/components/catalog/ProductRail.tsx",
+      "accessCount": 2,
+      "lastAccessed": 1776627366478,
+      "type": "file"
+    },
+    {
+      "path": "src/components/Footer/index.tsx",
+      "accessCount": 2,
+      "lastAccessed": 1776627376303,
+      "type": "file"
+    },
+    {
+      "path": "src/app/checkout/page.tsx",
+      "accessCount": 2,
+      "lastAccessed": 1776627379852,
+      "type": "file"
+    },
+    {
+      "path": "src/components/catalog/ProductSectionTw.tsx",
+      "accessCount": 2,
+      "lastAccessed": 1776627384677,
       "type": "file"
     },
     {
@@ -174,39 +318,15 @@
       "type": "file"
     },
     {
-      "path": "src/app/page.module.scss",
-      "accessCount": 1,
-      "lastAccessed": 1776536279293,
-      "type": "file"
-    },
-    {
       "path": "tsconfig.json",
       "accessCount": 1,
       "lastAccessed": 1776536280008,
       "type": "file"
     },
     {
-      "path": "src/styles/globals.scss",
-      "accessCount": 1,
-      "lastAccessed": 1776536299279,
-      "type": "file"
-    },
-    {
       "path": "src/styles/base.scss",
       "accessCount": 1,
       "lastAccessed": 1776536299484,
-      "type": "file"
-    },
-    {
-      "path": "src/storefront/state/cart-store.ts",
-      "accessCount": 1,
-      "lastAccessed": 1776536300458,
-      "type": "file"
-    },
-    {
-      "path": "tailwind.config.ts",
-      "accessCount": 1,
-      "lastAccessed": 1776536403753,
       "type": "file"
     },
     {
@@ -240,57 +360,75 @@
       "type": "directory"
     },
     {
-      "path": "src/core/catalog/service.ts",
-      "accessCount": 1,
-      "lastAccessed": 1776536616509,
-      "type": "file"
-    },
-    {
-      "path": "src",
-      "accessCount": 1,
-      "lastAccessed": 1776536794196,
-      "type": "directory"
-    },
-    {
       "path": "server.js",
       "accessCount": 1,
       "lastAccessed": 1776536862544,
       "type": "file"
     },
     {
-      "path": "src/components/catalog/ProductRail.tsx",
+      "path": "src/components",
       "accessCount": 1,
-      "lastAccessed": 1776537629052,
+      "lastAccessed": 1776599692975,
+      "type": "directory"
+    },
+    {
+      "path": "src/lib",
+      "accessCount": 1,
+      "lastAccessed": 1776600031420,
+      "type": "directory"
+    },
+    {
+      "path": "src/storefront/socket.ts",
+      "accessCount": 1,
+      "lastAccessed": 1776600200859,
       "type": "file"
     },
     {
-      "path": "src/lib/format.ts",
+      "path": "src/app/cart/page.tsx",
       "accessCount": 1,
-      "lastAccessed": 1776537629428,
+      "lastAccessed": 1776600201057,
       "type": "file"
     },
     {
-      "path": "src/contracts/catalog.ts",
+      "path": "src/contracts/session.ts",
       "accessCount": 1,
-      "lastAccessed": 1776537635860,
+      "lastAccessed": 1776600209728,
       "type": "file"
     },
     {
-      "path": "src/components/layout/SiteFooter.tsx",
+      "path": "src/contracts/workflow.ts",
       "accessCount": 1,
-      "lastAccessed": 1776537729920,
+      "lastAccessed": 1776600209915,
       "type": "file"
     },
     {
-      "path": "src/components/catalog/ProductCardTw.tsx",
+      "path": "src/core/workflow/steps.ts",
       "accessCount": 1,
-      "lastAccessed": 1776537740354,
+      "lastAccessed": 1776600212924,
       "type": "file"
     },
     {
-      "path": "src/components/catalog/ProductSectionTw.tsx",
+      "path": "src/lib/socket-server.ts",
       "accessCount": 1,
-      "lastAccessed": 1776537743969,
+      "lastAccessed": 1776600216789,
+      "type": "file"
+    },
+    {
+      "path": "src/components/checkout",
+      "accessCount": 1,
+      "lastAccessed": 1776600217110,
+      "type": "directory"
+    },
+    {
+      "path": "src/components/panel",
+      "accessCount": 1,
+      "lastAccessed": 1776600224704,
+      "type": "directory"
+    },
+    {
+      "path": "src/components/layout/CheckoutHeader.tsx",
+      "accessCount": 1,
+      "lastAccessed": 1776600953254,
       "type": "file"
     }
   ],

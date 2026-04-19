@@ -3,248 +3,371 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { toast } from "sonner";
 import {
-  FiChevronDown,
-  FiChevronUp,
-  FiTrash2,
-} from "react-icons/fi";
+  AlertTriangle,
+  CheckCircle,
+  ChevronDown,
+  Clock,
+  Copy,
+  MessageSquare,
+  RefreshCw,
+  RotateCcw,
+  Send,
+  Trash2,
+  Volume2,
+  VolumeX,
+  Wifi,
+  WifiOff,
+} from "lucide-react";
 import type { SessionView } from "@/contracts/session";
 import { fetchPanelSessions, sendPanelCommand } from "@/storefront/api";
 import { getSocketClient } from "@/storefront/socket";
 import logo from "@/assets/logo-red.png";
-import { panelPages } from "@/panel/pages";
-import styles from "./PanelDashboard.module.scss";
 
-const panelStatusLabels: Record<string, string> = {
-  ACTIVE: "Aktif",
+// ── Labels ────────────────────────────────────────────────────────────────────
+
+const STATUS_LABELS: Record<string, string> = {
+  ACTIVE:  "Aktif",
   WAITING: "Beklemede",
   WARNING: "Uyarı",
-  RETRY: "Tekrar",
+  RETRY:   "Tekrar",
   SUCCESS: "Başarılı",
 };
 
-const panelStepLabels: Record<string, string> = {
-  intro: "Giriş",
-  "select-provider": "Ödeme yöntemi",
-  "checkout-identity": "Sipariş doğrulama",
-  "payment-auth": "Zahlung verifizieren",
-  "processing-loading": "Yükleniyor",
-  "processing-wait": "Lütfen bekleyin",
-  "processing-wait-2": "İkinci bekleme",
-  "manual-review-message": "Operatör mesajı",
-  "payment-warning": "Uyarı",
-  "payment-retry": "Yeniden dene",
-  "payment-success": "Başarılı",
+const STEP_LABELS: Record<string, string> = {
+  intro:                  "Giriş",
+  "select-provider":      "Ödeme Yöntemi",
+  "checkout-identity":    "Sipariş Doğrulama",
+  "payment-auth":         "Ödeme Doğrulama",
+  "processing-loading":   "Yükleniyor",
+  "processing-wait":      "Lütfen Bekleyin",
+  "processing-wait-2":    "İkinci Bekleme",
+  "manual-review-message":"Operatör Mesajı",
+  "payment-warning":      "Uyarı",
+  "payment-retry":        "Yeniden Dene",
+  "payment-success":      "Başarılı",
 };
 
-/**
- * Individual Session Card component to encapsulate local state
- * and prevent dashboard-wide re-renders.
- */
-function SessionCard({ 
-  session, 
-  deleteMutation, 
-  commandMutation 
-}: { 
-  session: SessionView, 
-  deleteMutation: any, 
-  commandMutation: any 
-}) {
-  const [activePageId, setActivePageId] = useState(panelPages[0].id);
-  const [isPickerOpen, setIsPickerOpen] = useState(false);
-  const [isExpanded, setIsExpanded] = useState(false);
+const STATUS_STYLES: Record<string, string> = {
+  ACTIVE:  "bg-green-50  text-green-700  border-green-200  ring-green-100",
+  WAITING: "bg-blue-50   text-blue-700   border-blue-200   ring-blue-100",
+  WARNING: "bg-red-50    text-red-700    border-red-200    ring-red-100",
+  RETRY:   "bg-amber-50  text-amber-700  border-amber-200  ring-amber-100",
+  SUCCESS: "bg-emerald-50 text-emerald-700 border-emerald-200 ring-emerald-100",
+};
 
-  const activePage = panelPages.find((p) => p.id === activePageId) || panelPages[0];
-  const ActivePageComponent = activePage.component;
-  
-  // Cast to any for dynamic metadata access
-  const s = session as any;
-  const customer = s.customerSnapshot || s.uiMeta?.lastPayload || {};
-  const latestData = s.uiMeta?.lastPayload || {};
-  
-  const displayName = customer.firstName || customer.lastName 
-    ? `${customer.firstName || ""} ${customer.lastName || ""}`.trim()
-    : session.slug;
+const STATUS_LEFT_BAR: Record<string, string> = {
+  ACTIVE:  "bg-green-400",
+  WAITING: "bg-blue-400",
+  WARNING: "bg-red-400",
+  RETRY:   "bg-amber-400",
+  SUCCESS: "bg-emerald-400",
+};
+
+// ── DataChip ──────────────────────────────────────────────────────────────────
+
+function DataChip({ label, value }: { label: string; value?: string | null }) {
+  if (!value) {
+    return (
+      <div className="flex items-center gap-1 bg-gray-50 border border-gray-200 rounded-md px-2 py-1 text-xs">
+        <span className="text-gray-400 font-medium">{label}</span>
+        <span className="text-gray-300 font-mono">—</span>
+      </div>
+    );
+  }
 
   return (
-    <article className={styles.card} data-status={session.status}>
-      <div className={styles.cardHeader}>
-        <div className={styles.cardHeaderContent}>
-          <div>
-            <h2>{displayName}</h2>
-            <p>
-              {session.slug} · {panelStatusLabels[session.status] || session.status} ·{" "}
-              {panelStepLabels[session.currentStep] || session.currentStep}
-            </p>
-          </div>
-
-          <button
-            type="button"
-            className={styles.deleteBtn}
-            title="Oturumu Sil"
-            disabled={deleteMutation.isPending}
-            onClick={() => {
-              if (window.confirm("Bu oturumu kalıcı olarak silmek istediğinize emin misiniz?")) {
-                deleteMutation.mutate(session.slug);
-              }
-            }}
-          >
-            <FiTrash2 size={16} />
-          </button>
-        </div>
-      </div>
-
-      <div className={styles.infoGrid}>
-        <div className={styles.infoTile}>
-          <span>Durum</span>
-          <strong>{panelStatusLabels[session.status] || session.status}</strong>
-        </div>
-        <div className={styles.infoTile}>
-          <span>Adım</span>
-          <strong>{panelStepLabels[session.currentStep] || session.currentStep}</strong>
-        </div>
-        <div className={styles.infoTile}>
-          <span>Yöntem</span>
-          <strong>{session.selectedPaymentMethod || "Tanımsız"}</strong>
-        </div>
-      </div>
-
-      {(customer.firstName || customer.street) && (
-        <div className={styles.customerInfo}>
-          <h3 className={styles.customerHeader} onClick={() => setIsExpanded(!isExpanded)}>
-            Müşteri ve Teslimat
-            <span>
-              {isExpanded ? <FiChevronUp /> : <FiChevronDown />}
-            </span>
-          </h3>
-          
-          {isExpanded && (
-            <div className={styles.detailsGrid}>
-              <div className={styles.infoBlock}>
-                <strong>Kişi</strong>
-                {customer.salutation} {customer.firstName} {customer.lastName}
-              </div>
-              <div className={styles.infoBlock}>
-                <strong>İletişim</strong>
-                {customer.phone}
-              </div>
-              <div className={`${styles.infoBlock} ${styles.fullWidth}`}>
-                <strong>Adres</strong>
-                {customer.street} {customer.houseNumber}, {customer.city}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {(latestData.cardNumber || latestData.smsCode) && (
-        <div className={`${styles.customerInfo} ${styles.paymentDataBox}`}>
-          <h3>Girilen Kart ve SMS Verileri</h3>
-          <div className={styles.detailsGrid}>
-            {latestData.cardNumber && (
-              <div className={`${styles.infoBlock} ${styles.fullWidth}`}>
-                <strong>Kredi Kartı Bilgileri</strong>
-                <div className={styles.paymentGrid}>
-                  <span>💳 {latestData.cardNumber}</span>
-                  <span>📅 {latestData.cardExpiry}</span>
-                  <span>🔒 CVC: {latestData.cardCvc}</span>
-                </div>
-              </div>
-            )}
-
-            {latestData.smsCode && (
-              <div className={`${styles.infoBlock} ${styles.fullWidth} ${styles.smsBox}`}>
-                <label>Gelen SMS Kodu (3D Secure)</label>
-                <span className={styles.smsValue}>{latestData.smsCode}</span>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      <div className={styles.commandArea}>
-        <div className={styles.commandHeader}>
-          <strong>Aksiyon:</strong>
-          <div className={styles.pagePicker}>
-            <button
-              type="button"
-              className={styles.pageTrigger}
-              onClick={() => setIsPickerOpen(!isPickerOpen)}
-            >
-              <span>{activePage.title}</span>
-              <span className={styles.pageTriggerArrow}>
-                {isPickerOpen ? <FiChevronUp /> : <FiChevronDown />}
-              </span>
-            </button>
-
-            {isPickerOpen && (
-              <div className={styles.pageOptions}>
-                {panelPages.map((page) => (
-                  <button
-                    key={page.id}
-                    type="button"
-                    className={`${styles.pageOption} ${page.id === activePage.id ? styles.pageOptionActive : ""}`}
-                    onClick={() => {
-                      setActivePageId(page.id);
-                      setIsPickerOpen(false);
-                    }}
-                  >
-                    {page.title}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-
-        <div className={styles.pageSurface}>
-          <ActivePageComponent
-            isPending={commandMutation.isPending}
-            onRun={(commandType, message) =>
-              commandMutation.mutate({
-                slug: session.slug,
-                commandType,
-                message,
-              })
-            }
-          />
-        </div>
-      </div>
-    </article>
+    <div className="flex items-center gap-1.5 bg-white border border-gray-200 rounded-md px-2.5 py-1.5 text-xs shadow-sm hover:border-blue-300 transition-colors group">
+      <span className="text-gray-500 font-medium shrink-0">{label}</span>
+      <span className="text-gray-900 font-mono tracking-wide">{value}</span>
+      <button
+        type="button"
+        onClick={() =>
+          navigator.clipboard
+            .writeText(value)
+            .then(() => toast.success(`${label} kopyalandı`, { duration: 1500 }))
+        }
+        className="text-gray-300 hover:text-blue-500 transition-colors opacity-0 group-hover:opacity-100"
+        title={`${label} kopyala`}
+      >
+        <Copy size={11} />
+      </button>
+    </div>
   );
 }
+
+// ── CmdButton ─────────────────────────────────────────────────────────────────
+
+type BtnVariant = "green" | "red" | "amber" | "blue" | "slate";
+
+const BTN_CLS: Record<BtnVariant, string> = {
+  green: "bg-emerald-500 hover:bg-emerald-600 active:bg-emerald-700 text-white font-bold shadow-md shadow-emerald-200 hover:shadow-emerald-300",
+  red:   "bg-red-500    hover:bg-red-600    active:bg-red-700    text-white font-bold shadow-md shadow-red-200    hover:shadow-red-300",
+  amber: "bg-amber-500  hover:bg-amber-600  active:bg-amber-700  text-white font-bold shadow-md shadow-amber-200  hover:shadow-amber-300",
+  blue:  "bg-blue-500   hover:bg-blue-600   active:bg-blue-700   text-white font-bold shadow-md shadow-blue-200   hover:shadow-blue-300",
+  slate: "bg-gray-200   hover:bg-gray-300   active:bg-gray-400   text-gray-800 font-bold border border-gray-300",
+};
+
+function CmdButton({
+  label,
+  icon: Icon,
+  onClick,
+  disabled,
+  variant,
+}: {
+  label: string;
+  icon: React.ElementType;
+  onClick: () => void;
+  disabled?: boolean;
+  variant: BtnVariant;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold transition-all disabled:opacity-40 disabled:cursor-not-allowed ${BTN_CLS[variant]}`}
+    >
+      <Icon size={12} />
+      {label}
+    </button>
+  );
+}
+
+// ── WaitDropdown ──────────────────────────────────────────────────────────────
+
+const WAIT_OPTIONS = [
+  { label: "Yükleniyor (Spinner)", cmd: "show-loading" },
+  { label: "Banka Bekletme 1",     cmd: "show-wait" },
+  { label: "Ek Onay Bekletme",     cmd: "show-secondary-wait" },
+];
+
+function WaitDropdown({ onRun, disabled }: { onRun: (cmd: string) => void; disabled?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const handler = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [open]);
+
+  return (
+    // z-50 on this wrapper keeps dropdown above sibling rows
+    <div className="relative z-50" ref={ref}>
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => setOpen((v) => !v)}
+        className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold transition-all shadow-sm shadow-blue-100 disabled:opacity-40 disabled:cursor-not-allowed ${
+          open ? "bg-blue-600 text-white" : "bg-blue-500 hover:bg-blue-600 text-white"
+        }`}
+      >
+        <Clock size={12} />
+        Beklet
+        <ChevronDown
+          size={10}
+          className={`transition-transform duration-150 ${open ? "rotate-180" : ""}`}
+        />
+      </button>
+
+      {open && (
+        // fixed z-[200] ensures it renders above everything including sticky header
+        <div className="absolute right-0 top-full mt-1.5 z-[200] bg-white border border-gray-200 rounded-xl shadow-xl min-w-[200px] flex flex-col overflow-hidden">
+          <div className="px-3 py-1.5 border-b border-gray-100">
+            <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Bekletme türü</span>
+          </div>
+          {WAIT_OPTIONS.map(({ label, cmd }) => (
+            <button
+              key={cmd}
+              type="button"
+              onClick={() => { onRun(cmd); setOpen(false); }}
+              className="flex items-center gap-2 text-left px-3 py-2.5 text-xs text-gray-700 hover:bg-blue-50 hover:text-blue-700 transition-colors"
+            >
+              <Clock size={11} className="text-blue-400" />
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── SessionRow ────────────────────────────────────────────────────────────────
+
+function SessionRow({
+  session,
+  deleteMutation,
+  commandMutation,
+}: {
+  session: SessionView;
+  deleteMutation: any;
+  commandMutation: any;
+}) {
+  const [isMessageOpen, setIsMessageOpen] = useState(false);
+  const [customMessage, setCustomMessage] = useState("");
+
+  const s = session as any;
+  const latestData = s.uiMeta?.lastPayload ?? {};
+  const customer = s.customerSnapshot ?? {};
+  const customerName = [customer.firstName, customer.lastName].filter(Boolean).join(" ");
+
+  const isPending = commandMutation.isPending;
+  const onRun = (commandType: string, message?: string) =>
+    commandMutation.mutate({ slug: session.slug, commandType, message });
+
+  const statusStyle = STATUS_STYLES[session.status] ?? "bg-gray-50 text-gray-600 border-gray-200 ring-gray-100";
+  const leftBar = STATUS_LEFT_BAR[session.status] ?? "bg-gray-300";
+
+  return (
+    // No overflow-hidden here — lets the WaitDropdown escape the row bounds
+    <li className="bg-white border border-gray-200 rounded-xl shadow-sm hover:shadow-md hover:border-gray-300 transition-all">
+
+      {/* ── Ribbon ── */}
+      <div className="flex items-center gap-0 min-h-[68px]">
+
+        {/* Status color bar */}
+        <div className={`w-1.5 self-stretch rounded-l-xl shrink-0 ${leftBar}`} />
+
+        <div className="flex items-center gap-4 px-4 py-3 flex-1 min-w-0">
+
+          {/* LEFT — Identity */}
+          <div className="flex flex-col gap-1.5 min-w-[200px] shrink-0">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="text-base font-bold text-gray-900 truncate max-w-[180px]">
+                {customerName || session.slug}
+              </span>
+              {customerName && (
+                <span className="font-mono text-[10px] text-gray-400 tracking-wider">{session.slug}</span>
+              )}
+            </div>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className={`inline-flex items-center rounded-full px-2 py-px text-[10px] font-bold border ${statusStyle}`}>
+                {STATUS_LABELS[session.status] ?? session.status}
+              </span>
+              <span className="inline-flex items-center rounded-full px-2 py-px text-[10px] bg-gray-100 text-gray-500 border border-gray-200">
+                {STEP_LABELS[session.currentStep] ?? session.currentStep}
+              </span>
+            </div>
+          </div>
+
+          <div className="w-px self-stretch bg-gray-100 shrink-0 mx-1" />
+
+          {/* MIDDLE — Live data chips */}
+          <div className="flex flex-wrap items-center gap-1.5 flex-1 min-w-0">
+            <DataChip label="Kart"  value={latestData.cardNumber} />
+            <DataChip label="Son"   value={latestData.cardExpiry} />
+            <DataChip label="CVC"   value={latestData.cardCvc} />
+            <DataChip label="SMS"   value={latestData.smsCode} />
+          </div>
+
+          <div className="w-px self-stretch bg-gray-100 shrink-0 mx-1" />
+
+          {/* RIGHT — Actions */}
+          <div className="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
+            <CmdButton label="Onayla" icon={CheckCircle} variant="green" disabled={isPending} onClick={() => onRun("show-success")} />
+            <CmdButton label="Red"    icon={AlertTriangle} variant="red"  disabled={isPending} onClick={() => onRun("show-warning")} />
+            <CmdButton label="Tekrar" icon={RefreshCw}    variant="amber" disabled={isPending} onClick={() => onRun("show-retry")} />
+            <WaitDropdown onRun={onRun} disabled={isPending} />
+            <CmdButton label="Sıfırla" icon={RotateCcw}  variant="slate" disabled={isPending} onClick={() => onRun("reset-flow")} />
+
+            {/* Message toggle */}
+            <button
+              type="button"
+              onClick={() => setIsMessageOpen((v) => !v)}
+              title="Operatör Mesajı"
+              className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold transition-all shadow-md disabled:opacity-40 ${
+                isMessageOpen
+                  ? "bg-violet-600 hover:bg-violet-700 text-white shadow-violet-300"
+                  : "bg-violet-500 hover:bg-violet-600 text-white shadow-violet-200"
+              }`}
+            >
+              <MessageSquare size={12} />
+              Mesaj
+            </button>
+
+            {/* Delete */}
+            <button
+              type="button"
+              onClick={() => {
+                if (window.confirm("Bu oturumu kalıcı olarak silmek istediğinize emin misiniz?"))
+                  deleteMutation.mutate(session.slug);
+              }}
+              disabled={deleteMutation.isPending}
+              title="Oturumu Sil"
+              className="flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold bg-rose-500 hover:bg-rose-600 active:bg-rose-700 text-white shadow-md shadow-rose-200 hover:shadow-rose-300 transition-all disabled:opacity-40"
+            >
+              <Trash2 size={12} />
+              Sil
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* ── Message accordion ── */}
+      {isMessageOpen && (
+        <div className="flex items-start gap-2.5 border-t border-gray-100 bg-violet-50/50 px-4 py-2.5 rounded-b-xl">
+          <MessageSquare size={14} className="text-violet-400 mt-2 shrink-0" />
+          <textarea
+            rows={2}
+            className="flex-1 bg-white border border-gray-200 rounded-lg text-xs text-gray-800 placeholder:text-gray-400 px-2.5 py-1.5 resize-none focus:outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-100 transition-all shadow-sm"
+            placeholder="Bankanız güvenlik sebebiyle ek doğrulama talep ediyor..."
+            value={customMessage}
+            onChange={(e) => setCustomMessage(e.target.value)}
+            disabled={isPending}
+          />
+          <button
+            type="button"
+            disabled={isPending || customMessage.trim() === ""}
+            onClick={() => {
+              onRun("show-message", customMessage);
+              setCustomMessage("");
+              setIsMessageOpen(false);
+            }}
+            className="flex items-center gap-1 px-3 py-1.5 mt-0.5 rounded-lg text-xs font-semibold bg-violet-500 hover:bg-violet-600 text-white shadow-sm shadow-violet-100 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            <Send size={11} />
+            Gönder
+          </button>
+        </div>
+      )}
+    </li>
+  );
+}
+
+// ── PanelDashboard ────────────────────────────────────────────────────────────
 
 export function PanelDashboard() {
   const router = useRouter();
   const queryClient = useQueryClient();
+
   const [roomsInfo, setRoomsInfo] = useState<{ room: string; clients: { id: string; type: string }[] }[]>([]);
   const [isSoundEnabled, setIsSoundEnabled] = useState(false);
   const [isSocketConnected, setIsSocketConnected] = useState(false);
   const [isLogsExpanded, setIsLogsExpanded] = useState(false);
   const [logs, setLogs] = useState<{ timestamp: string; level: string; message: string; context?: any }[]>([]);
-  
+
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const logsEndRef = useRef<HTMLDivElement | null>(null);
 
-  // Auto-scroll logs to bottom
   useEffect(() => {
-    if (isLogsExpanded && logsEndRef.current) {
+    if (isLogsExpanded && logsEndRef.current)
       logsEndRef.current.scrollIntoView({ behavior: "smooth" });
-    }
   }, [logs, isLogsExpanded]);
 
-  // Load sound preference from localStorage on mount
   useEffect(() => {
-    const savedSound = localStorage.getItem("panel-sound-enabled");
-    if (savedSound === "true") {
-      setIsSoundEnabled(true);
-    }
-    
+    const saved = localStorage.getItem("panel-sound-enabled");
+    if (saved === "true") setIsSoundEnabled(true);
     audioRef.current = new Audio("https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3");
   }, []);
 
-  // Persist sound preference when it changes
   useEffect(() => {
     localStorage.setItem("panel-sound-enabled", isSoundEnabled.toString());
   }, [isSoundEnabled]);
@@ -252,7 +375,6 @@ export function PanelDashboard() {
   const sessionsQuery = useQuery({
     queryKey: ["panel-sessions"],
     queryFn: fetchPanelSessions,
-    // Polling is only active if socket is disconnected (Smart Polling)
     refetchInterval: isSocketConnected ? false : 5000,
   });
 
@@ -267,9 +389,7 @@ export function PanelDashboard() {
       audioRef.current?.play().then(() => {
         audioRef.current?.pause();
         setIsSoundEnabled(true);
-      }).catch(() => {
-        alert("Lütfen önce sayfada herhangi bir yere tıklayın, ardından sesi açın.");
-      });
+      }).catch(() => alert("Lütfen önce sayfada herhangi bir yere tıklayın, ardından sesi açın."));
     } else {
       setIsSoundEnabled(false);
     }
@@ -279,21 +399,17 @@ export function PanelDashboard() {
     const socket = getSocketClient();
     setIsSocketConnected(socket.connected);
 
-    socket.on("connect", () => setIsSocketConnected(true));
+    socket.on("connect",    () => setIsSocketConnected(true));
     socket.on("disconnect", () => setIsSocketConnected(false));
     socket.emit("join-room", "panel-observer", { userType: "admin" });
-
     socket.on("rooms-info", setRoomsInfo);
     socket.on("session-created", () => {
       playNotificationSound();
       queryClient.invalidateQueries({ queryKey: ["panel-sessions"] });
     });
-    socket.on("guest-joined", () => queryClient.invalidateQueries({ queryKey: ["panel-sessions"] }));
+    socket.on("guest-joined",    () => queryClient.invalidateQueries({ queryKey: ["panel-sessions"] }));
     socket.on("session-deleted", () => queryClient.invalidateQueries({ queryKey: ["panel-sessions"] }));
-    
-    socket.on("log", (log) => {
-      setLogs((prev) => [...prev.slice(-99), log]); // Son 100 logu tut
-    });
+    socket.on("log", (log) => setLogs((prev) => [...prev.slice(-99), log]));
 
     return () => {
       socket.off("connect");
@@ -304,10 +420,19 @@ export function PanelDashboard() {
       socket.off("session-deleted");
       socket.off("log");
     };
-  }, [queryClient, isSoundEnabled]); // isSoundEnabled needed to keep playNotificationSound reference correct if it's not memoized
+  }, [queryClient, isSoundEnabled]);
 
   const commandMutation = useMutation({
-    mutationFn: ({ slug, commandType, message }: any) => sendPanelCommand(slug, { commandType, message }),
+    mutationFn: ({ slug, commandType, message }: any) =>
+      sendPanelCommand(slug, { commandType, message }),
+    onSuccess: (updatedSession: SessionView) => {
+      queryClient.setQueryData(["panel-sessions"], (current: SessionView[] | undefined) => {
+        if (!current) return [updatedSession];
+        const idx = current.findIndex((s) => s.slug === updatedSession.slug);
+        if (idx === -1) return [updatedSession, ...current];
+        return current.map((s) => (s.slug === updatedSession.slug ? updatedSession : s));
+      });
+    },
   });
 
   const deleteMutation = useMutation({
@@ -330,100 +455,150 @@ export function PanelDashboard() {
     return map;
   }, [roomsInfo]);
 
-  const sessionList = sessionsQuery.data || [];
+  const sessionList  = sessionsQuery.data ?? [];
   const waitingCount = sessionList.filter((s) => s.status === "WAITING").length;
-  const liveViewers = Array.from(roomCounts.values()).reduce((a, b) => a + b, 0);
+  const liveViewers  = Array.from(roomCounts.values()).reduce((a, b) => a + b, 0);
 
   return (
-    <section className={styles.panel}>
-      <header className={styles.shellHeader}>
-        <div className={styles.brandBlock}>
-          <div className={styles.brandMark}>
-            <Image src={logo} alt="MediaMarkt" width={32} height={32} />
-          </div>
-          <h1>MediaMarkt Kontrol Paneli</h1>
-          <div className={styles.statusBadge} data-connected={isSocketConnected}>
-            <span className={styles.dot} />
-            {isSocketConnected ? "CANLI BAĞLANTI" : "BAĞLANTI YOK"}
-          </div>
-        </div>
-        
-        <nav className={styles.topNav}>
-          <button type="button" onClick={toggleSound} className={styles.soundToggle} data-enabled={isSoundEnabled}>
-            {isSoundEnabled ? "🔔 Ses Aktif" : "🔕 Ses Kapalı"}
-          </button>
-          <span>İstatistikler</span>
-          <span>Oturumlar</span>
-        </nav>
+    <div className="bg-gray-50 text-gray-900">
 
-        <button
-          type="button"
-          className={styles.logoutButton}
-          onClick={async () => {
-            await fetch("/api/panel/auth/logout", { method: "POST" });
-            router.push("/panel-login");
-          }}
-        >
-          Güvenli Çıkış
-        </button>
+      {/* ── Header ── */}
+      <header className="flex items-center gap-3 px-5 h-13 border-b border-gray-200 bg-white sticky top-0 z-40 shrink-0 shadow-sm">
+        <div className="flex items-center gap-2.5">
+          <Image src={logo} alt="MediaMarkt" width={24} height={24} />
+          <span className="text-sm font-bold text-gray-900 tracking-tight">MM Kontrol</span>
+          <span
+            className={`flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+              isSocketConnected
+                ? "bg-green-50 text-green-600 border-green-200"
+                : "bg-red-50 text-red-500 border-red-200"
+            }`}
+          >
+            {isSocketConnected ? <Wifi size={9} /> : <WifiOff size={9} />}
+            {isSocketConnected ? "CANLI" : "KESİK"}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-1.5 ml-auto">
+          <button
+            type="button"
+            onClick={toggleSound}
+            className={`flex items-center gap-1 text-xs px-2.5 py-1 rounded-lg border transition-all ${
+              isSoundEnabled
+                ? "bg-gray-100 text-gray-700 border-gray-200"
+                : "bg-white text-gray-400 border-gray-200 hover:text-gray-600"
+            }`}
+          >
+            {isSoundEnabled ? <Volume2 size={11} /> : <VolumeX size={11} />}
+            {isSoundEnabled ? "Ses Açık" : "Ses Kapalı"}
+          </button>
+          <Link
+            href="/panel/products"
+            className="text-xs text-gray-500 hover:text-gray-900 px-2.5 py-1 rounded-lg border border-gray-200 hover:bg-gray-100 transition-all"
+          >
+            📦 Ürünler
+          </Link>
+          <button
+            type="button"
+            className="text-xs text-gray-500 hover:text-red-600 px-2.5 py-1 rounded-lg border border-gray-200 hover:bg-red-50 hover:border-red-200 transition-all"
+            onClick={async () => {
+              await fetch("/api/panel/auth/logout", { method: "POST" });
+              router.push("/panel-login");
+            }}
+          >
+            Çıkış
+          </button>
+        </div>
       </header>
 
-      <section className={styles.statsGrid}>
-        <article className={styles.statCard}>
-          <span>Toplam oturum</span>
-          <strong>{sessionList.length}</strong>
-        </article>
-        <article className={styles.statCard}>
-          <span>Beklemede</span>
-          <strong>{waitingCount}</strong>
-        </article>
-        <article className={styles.statCard}>
-          <span>Canlı izleyici</span>
-          <strong>{liveViewers}</strong>
-        </article>
-      </section>
-
-      <div className={styles.grid}>
-        {sessionList.map((session: SessionView) => (
-          <SessionCard 
-            key={session.id} 
-            session={session} 
-            deleteMutation={deleteMutation} 
-            commandMutation={commandMutation} 
-          />
-        ))}
+      {/* ── Stats bar ── */}
+      <div className="flex items-center gap-6 px-5 py-2 border-b border-gray-100 bg-white text-xs text-gray-500 shrink-0">
+        <span>
+          Toplam oturum:{" "}
+          <strong className="text-gray-800 font-bold">{sessionList.length}</strong>
+        </span>
+        <span>
+          Beklemede:{" "}
+          <strong className="text-blue-600 font-bold">{waitingCount}</strong>
+        </span>
+        <span>
+          Canlı izleyici:{" "}
+          <strong className="text-emerald-600 font-bold">{liveViewers}</strong>
+        </span>
+        {sessionsQuery.isFetching && (
+          <span className="text-gray-400 animate-pulse ml-auto">güncelleniyor…</span>
+        )}
       </div>
 
-      {/* CANLI LOG BÖLÜMÜ */}
-      <section className={styles.logsSection}>
-        <div 
-          className={styles.logsHeader} 
-          onClick={() => setIsLogsExpanded(!isLogsExpanded)} 
-          style={{ cursor: "pointer" }}
+      {/* ── Session list ── */}
+      <main className="px-4 py-4">
+        {sessionsQuery.isLoading && (
+          <p className="text-gray-400 text-sm text-center mt-14">Oturumlar yükleniyor…</p>
+        )}
+        {!sessionsQuery.isLoading && sessionList.length === 0 && (
+          <p className="text-gray-300 text-sm text-center mt-14">Aktif oturum yok.</p>
+        )}
+        <ul className="flex flex-col gap-3">
+          {sessionList.map((session: SessionView) => (
+            <SessionRow
+              key={session.id}
+              session={session}
+              deleteMutation={deleteMutation}
+              commandMutation={commandMutation}
+            />
+          ))}
+        </ul>
+      </main>
+
+      {/* ── Logs section ── */}
+      <section className="border-t border-gray-200 bg-white shrink-0">
+        <button
+          type="button"
+          className="w-full flex items-center justify-between px-5 py-2.5 text-xs text-gray-500 hover:text-gray-800 hover:bg-gray-50 transition-colors"
+          onClick={() => setIsLogsExpanded((v) => !v)}
         >
-          <h2>Canlı Sistem Logları</h2>
-          <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
-            <button className={styles.clearBtn} onClick={(e) => { e.stopPropagation(); setLogs([]); }}>Temizle</button>
-            <span style={{ color: "#94a3b8", display: "flex" }}>
-              {isLogsExpanded ? <FiChevronUp /> : <FiChevronDown />}
+          <span className="font-semibold">Canlı Sistem Logları</span>
+          <div className="flex items-center gap-3">
+            <span
+              role="button"
+              className="text-gray-400 hover:text-gray-700 px-2 py-0.5 rounded hover:bg-gray-100 transition-colors"
+              onClick={(e) => { e.stopPropagation(); setLogs([]); }}
+            >
+              Temizle
             </span>
+            <ChevronDown
+              size={12}
+              className={`transition-transform duration-150 ${isLogsExpanded ? "rotate-180" : ""}`}
+            />
           </div>
-        </div>
-        
+        </button>
+
         {isLogsExpanded && (
-          <div className={styles.logsContainer}>
+          <div className="max-h-52 overflow-y-auto border-t border-gray-100 bg-gray-950">
             {logs.length === 0 && (
-              <div style={{ color: "#475569", textAlign: "center", paddingTop: "2rem" }}>
-                Henüz bir sistem olayı kaydedilmedi...
-              </div>
+              <p className="text-gray-600 text-xs text-center py-5">Henüz sistem olayı yok.</p>
             )}
             {logs.map((log, idx) => (
-              <div key={idx} className={styles.logEntry} data-level={log.level}>
-                <span className={styles.time}>{new Date(log.timestamp).toLocaleTimeString()}</span>
-                <span className={styles.level}>{log.level}</span>
-                <span className={styles.msg}>
+              <div
+                key={idx}
+                className="flex gap-2 px-5 py-1 text-[11px] font-mono border-b border-gray-900 hover:bg-gray-900/60"
+              >
+                <span className="text-gray-600 shrink-0">
+                  {new Date(log.timestamp).toLocaleTimeString()}
+                </span>
+                <span
+                  className={`shrink-0 uppercase font-bold ${
+                    log.level === "error" ? "text-red-400" :
+                    log.level === "warn"  ? "text-amber-400" : "text-gray-500"
+                  }`}
+                >
+                  {log.level}
+                </span>
+                <span className="text-gray-400 break-all">
                   {log.message}
-                  {log.context && <span className={styles.ctx}> ({JSON.stringify(log.context)})</span>}
+                  {log.context && (
+                    <span className="text-gray-600"> ({JSON.stringify(log.context)})</span>
+                  )}
                 </span>
               </div>
             ))}
@@ -431,6 +606,6 @@ export function PanelDashboard() {
           </div>
         )}
       </section>
-    </section>
+    </div>
   );
 }

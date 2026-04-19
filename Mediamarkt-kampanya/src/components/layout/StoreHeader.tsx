@@ -29,23 +29,20 @@ export function StoreHeader() {
   const [query, setQuery] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
   
-  // Sayaç Durumu (Saniye cinsinden)
-  const [timeLeft, setTimeLeft] = useState(() => {
-    // 1 ile 5 gün arasında rastgele bir başlangıç süresi (saniye)
-    const minSeconds = 1 * 24 * 60 * 60;
-    const maxSeconds = 5 * 24 * 60 * 60;
-    return Math.floor(Math.random() * (maxSeconds - minSeconds + 1)) + minSeconds;
-  });
+  const [timeLeft, setTimeLeft] = useState<number | null>(null);
 
   useEffect(() => {
+    const randomTime = () => {
+      const minSeconds = 1 * 24 * 60 * 60;
+      const maxSeconds = 5 * 24 * 60 * 60;
+      return Math.floor(Math.random() * (maxSeconds - minSeconds + 1)) + minSeconds;
+    };
+
+    setTimeLeft(randomTime());
+
     const timer = setInterval(() => {
       setTimeLeft((prev) => {
-        // Eğer 1 saatten az kaldıysa, sayacı tekrar 1-5 gün arasına kur (hiç bitmesin)
-        if (prev <= 3600) {
-          const minSeconds = 1 * 24 * 60 * 60;
-          const maxSeconds = 5 * 24 * 60 * 60;
-          return Math.floor(Math.random() * (maxSeconds - minSeconds + 1)) + minSeconds;
-        }
+        if (prev === null || prev <= 3600) return randomTime();
         return prev - 1;
       });
     }, 1000);
@@ -66,6 +63,17 @@ export function StoreHeader() {
     (total, item) => total + (item.quantity || 1),
     0
   );
+
+  const [cartBounce, setCartBounce] = useState(false);
+  const prevCartCount = useRef(cartCount);
+  useEffect(() => {
+    if (cartCount > prevCartCount.current) {
+      setCartBounce(true);
+      const t = setTimeout(() => setCartBounce(false), 600);
+      return () => clearTimeout(t);
+    }
+    prevCartCount.current = cartCount;
+  }, [cartCount]);
 
   const handleSearch = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -117,11 +125,11 @@ export function StoreHeader() {
 
           {/* Cart */}
           <Link
-            href="/cart"
+            href="/checkout"
             aria-label="Warenkorb"
             className="relative bg-white text-foreground rounded-full p-3 hover:bg-secondary transition-colors"
           >
-            <ShoppingCart className="h-5 w-5" />
+            <ShoppingCart className={`h-5 w-5 ${cartBounce ? "cart-bounce" : ""}`} />
             {cartCount > 0 && (
               <span className="absolute -right-1 -top-1 flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-black px-1 text-[11px] font-bold text-white">
                 {cartCount}
@@ -203,12 +211,12 @@ export function StoreHeader() {
           </span>
           <p className="flex-1 text-center">
             <Link href="/" className="underline font-medium">
-              -45% extra-Rabatt² auf ausgewählte Produkte - Nur für Mitglieder
+              🔥 Bis zu 50% Rabatt auf Top-Produkte – Jetzt zugreifen, solange der Vorrat reicht!
             </Link>
           </p>
           <span className="flex items-center gap-2 text-xs text-muted-foreground whitespace-nowrap">
             <span className="h-2 w-2 rounded-full bg-foreground" />
-            Endet in {formatCountdown(timeLeft)}
+            Endet in {timeLeft !== null ? formatCountdown(timeLeft) : "..."}
           </span>
         </div>
       </div>

@@ -1,0 +1,4 @@
+{"t":0,"agent":"acf4243","agent_type":"unknown","event":"agent_stop","success":true}
+{"t":0,"agent":"ad39536","agent_type":"Explore","event":"agent_start","parent_mode":"none"}
+{"t":0,"agent":"ad39536","agent_type":"Explore","event":"agent_stop","success":true,"duration_ms":72200}
+{"t":0,"agent":"aefda70","agent_type":"unknown","event":"agent_stop","success":true}

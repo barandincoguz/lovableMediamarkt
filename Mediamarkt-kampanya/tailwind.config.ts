@@ -53,6 +53,19 @@ export default {
           foreground: "hsl(var(--card-foreground))"
         },
         "brand-red": "hsl(var(--brand-red))",
+        "mm-red": {
+          DEFAULT: "hsl(var(--mm-red))",
+          foreground: "hsl(var(--primary-foreground))",
+          hover: "hsl(var(--mm-red-hover))"
+        },
+        "mm-page": "hsl(var(--mm-page-bg))",
+        "mm-summary": "hsl(var(--mm-summary-bg))",
+        "mm-text": "hsl(var(--mm-text))",
+        "mm-text-muted": "hsl(var(--mm-text-muted))",
+        "mm-success": "hsl(var(--mm-success))",
+        "mm-border": "hsl(var(--mm-card-border))",
+        "mm-badge-bg": "hsl(var(--mm-badge-bg))",
+        "mm-badge-fg": "hsl(var(--mm-badge-fg))",
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",
           foreground: "hsl(var(--sidebar-foreground))",

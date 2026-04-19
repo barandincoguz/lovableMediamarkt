@@ -7,7 +7,7 @@ import { StorefrontProviders } from "@/storefront/providers";
 export const metadata = {
   title: "MediaMarkt Online-Shop",
   description:
-    "MediaMarkt-Storefront mit Socket.IO, Kontrollpanel ve Checkout-Zuständen."
+    "MediaMarkt-Storefront mit Socket.IO, Kontrollpanel und Checkout-Zuständen."
 };
 
 export default function RootLayout({

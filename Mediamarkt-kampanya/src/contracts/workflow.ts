@@ -9,7 +9,7 @@ export const WORKFLOW_STEPS = [
   "manual-review-message",
   "payment-warning",
   "payment-retry",
-  "payment-success"
+  "payment-success",
 ] as const;
 
 export type WorkflowStep = (typeof WORKFLOW_STEPS)[number];
@@ -22,7 +22,7 @@ export const PANEL_COMMANDS = [
   "show-retry",
   "show-success",
   "show-message",
-  "reset-flow"
+  "reset-flow",
 ] as const;
 
 export type PanelCommandType = (typeof PANEL_COMMANDS)[number];

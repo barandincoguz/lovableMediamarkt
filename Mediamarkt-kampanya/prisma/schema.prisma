@@ -35,6 +35,7 @@ model Product {
   name         String
   description  String
   imageUrl     String
+  galleryImages Json?
   priceInCents Int
   currency     String    @default("EUR")
   badge        String?

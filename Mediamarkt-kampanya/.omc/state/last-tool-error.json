@@ -1,0 +1,7 @@
+{
+  "tool_name": "Bash",
+  "tool_input_preview": "{\"command\":\"npx tsc --noEmit 2>&1\",\"description\":\"TypeScript check\"}",
+  "error": "Exit code 2\nsrc/components/panel/products/ProductsPage.tsx(19,18): error TS2552: Cannot find name 'useRouter'. Did you mean 'router'?",
+  "timestamp": "2026-04-19T18:48:06.032Z",
+  "retry_count": 1
+}

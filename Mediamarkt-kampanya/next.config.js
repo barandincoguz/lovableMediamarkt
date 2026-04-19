@@ -3,6 +3,11 @@ const path = require("path");
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  async redirects() {
+    return [
+      { source: "/cart", destination: "/checkout", permanent: true },
+    ];
+  },
   productionBrowserSourceMaps: false,
   images: {
     unoptimized: true,

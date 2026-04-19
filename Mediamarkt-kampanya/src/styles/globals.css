@@ -5,47 +5,47 @@
 @layer base {
   :root {
     --background: 0 0% 100%;
-    --foreground: 0 0% 10%;
+    --foreground: 0 0% 13%;
 
     --card: 0 0% 100%;
-    --card-foreground: 0 0% 10%;
+    --card-foreground: 0 0% 13%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 10%;
+    --popover-foreground: 0 0% 13%;
 
     /* MediaMarkt red */
     --primary: 0 100% 45%;
     --primary-foreground: 0 0% 100%;
-    --primary-dark: 0 100% 38%;
 
     --secondary: 0 0% 96%;
-    --secondary-foreground: 0 0% 10%;
+    --secondary-foreground: 0 0% 13%;
 
     --muted: 0 0% 96%;
     --muted-foreground: 0 0% 40%;
 
-    --accent: 0 0% 96%;
-    --accent-foreground: 0 0% 10%;
+    --accent: 45 100% 92%;
+    --accent-foreground: 35 60% 25%;
 
-    --destructive: 0 84% 50%;
+    --destructive: 0 100% 45%;
     --destructive-foreground: 0 0% 100%;
 
-    --success: 142 71% 38%;
-    --warning: 45 100% 50%;
-
-    --border: 0 0% 90%;
-    --input: 0 0% 90%;
+    --border: 0 0% 88%;
+    --input: 0 0% 88%;
     --ring: 0 100% 45%;
 
-    --radius: 0.5rem;
+    --radius: 0.25rem;
 
-    --header-bg: 0 100% 45%;
-    --topbar-bg: 0 0% 7%;
-    --price-red: 0 100% 45%;
-    --rating-star: 0 100% 45%;
-
-    /* legacy alias kept so earlier bg-brand-red usages still resolve */
-    --brand-red: 0 100% 45%;
+    /* checkout-charm design tokens */
+    --mm-red: 0 100% 45%;
+    --mm-red-hover: 0 100% 38%;
+    --mm-page-bg: 0 0% 100%;
+    --mm-summary-bg: 0 0% 96%;
+    --mm-text: 0 0% 13%;
+    --mm-text-muted: 0 0% 40%;
+    --mm-success: 142 71% 35%;
+    --mm-badge-bg: 45 100% 88%;
+    --mm-badge-fg: 35 70% 28%;
+    --mm-card-border: 0 0% 88%;
 
     --sidebar-background: 0 0% 98%;
     --sidebar-foreground: 240 5.3% 26.1%;
@@ -55,6 +55,13 @@
     --sidebar-accent-foreground: 240 5.9% 10%;
     --sidebar-border: 220 13% 91%;
     --sidebar-ring: 217.2 91.2% 59.8%;
+
+    /* Other tokens from current globals.css */
+    --header-bg: 0 100% 45%;
+    --topbar-bg: 0 0% 7%;
+    --price-red: 0 100% 45%;
+    --rating-star: 0 100% 45%;
+    --brand-red: 0 100% 45%;
   }
 
   .dark {
@@ -115,5 +122,18 @@
   .no-scrollbar {
     -ms-overflow-style: none; /* IE and Edge */
     scrollbar-width: none; /* Firefox */
+  }
+
+  /* Cart icon bounce when item is added */
+  .cart-bounce {
+    animation: cartBounce 0.55s ease;
+  }
+
+  @keyframes cartBounce {
+    0%   { transform: scale(1) rotate(0deg); }
+    20%  { transform: scale(1.4) rotate(-10deg); }
+    45%  { transform: scale(1.3) rotate(10deg); }
+    70%  { transform: scale(1.15) rotate(-5deg); }
+    100% { transform: scale(1) rotate(0deg); }
   }
 }

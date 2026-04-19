@@ -67,6 +67,44 @@ export async function fetchPanelSessions() {
   return handleResponse<SessionView[]>(response);
 }
 
+export async function fetchPanelProducts() {
+  const response = await fetch("/api/panel/products", { cache: "no-store" });
+  return handleResponse<any[]>(response);
+}
+
+export async function fetchPanelCategories() {
+  const response = await fetch("/api/panel/categories", { cache: "no-store" });
+  return handleResponse<{ id: number; name: string; slug: string }[]>(response);
+}
+
+export async function createPanelProduct(data: Record<string, unknown>) {
+  const response = await fetch("/api/panel/products", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  return handleResponse<any>(response);
+}
+
+export async function updatePanelProduct(id: number, data: Record<string, unknown>) {
+  const response = await fetch(`/api/panel/products/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  return handleResponse<any>(response);
+}
+
+export async function deletePanelProduct(id: number) {
+  const response = await fetch(`/api/panel/products/${id}`, { method: "DELETE" });
+  return handleResponse<{ ok: boolean }>(response);
+}
+
+export async function hardDeletePanelProduct(id: number) {
+  const response = await fetch(`/api/panel/products/${id}?hard=true`, { method: "DELETE" });
+  return handleResponse<{ ok: boolean }>(response);
+}
+
 export async function sendPanelCommand(
   slug: string,
   payload: PanelCommandPayload

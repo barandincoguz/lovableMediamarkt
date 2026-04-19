@@ -13,6 +13,7 @@ export interface ProductCard {
   name: string;
   description: string;
   imageUrl: string;
+  galleryImages?: string[];
   priceInCents: number;
   currency: string;
   badge: string | null;
