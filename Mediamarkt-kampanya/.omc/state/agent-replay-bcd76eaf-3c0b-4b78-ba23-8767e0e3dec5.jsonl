@@ -20,3 +20,15 @@
 {"t":0,"agent":"af73c4b","agent_type":"critic","event":"agent_start","parent_mode":"none"}
 {"t":0,"agent":"af73c4b","agent_type":"critic","event":"agent_stop","success":true,"duration_ms":129478}
 {"t":0,"agent":"a9aa903","agent_type":"unknown","event":"agent_stop","success":true}
+{"t":0,"agent":"system","event":"keyword_detected","keyword":"ralplan"}
+{"t":0,"agent":"system","event":"mode_change","mode_from":"none","mode_to":"ralplan"}
+{"t":0,"agent":"system","event":"skill_invoked","skill_name":"oh-my-claudecode:ralplan"}
+{"t":0,"agent":"abaad90","agent_type":"planner","event":"agent_start","parent_mode":"none"}
+{"t":0,"agent":"abaad90","agent_type":"planner","event":"agent_stop","success":true,"duration_ms":68165}
+{"t":0,"agent":"aab2c5c","agent_type":"architect","event":"agent_start","parent_mode":"none"}
+{"t":0,"agent":"aab2c5c","agent_type":"architect","event":"agent_stop","success":true,"duration_ms":57803}
+{"t":0,"agent":"acc472e","agent_type":"critic","event":"agent_start","parent_mode":"none"}
+{"t":0,"agent":"acc472e","agent_type":"critic","event":"agent_stop","success":true,"duration_ms":90468}
+{"t":0,"agent":"aea72a0","agent_type":"critic","event":"agent_start","parent_mode":"none"}
+{"t":0,"agent":"aea72a0","agent_type":"critic","event":"agent_stop","success":true,"duration_ms":35530}
+{"t":0,"agent":"system","event":"skill_invoked","skill_name":"oh-my-claudecode:cancel"}

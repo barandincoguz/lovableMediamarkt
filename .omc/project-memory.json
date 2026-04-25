@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "lastScanned": 1776622032457,
+  "lastScanned": 1777123948179,
   "projectRoot": "/Users/barandincoguz/Desktop/Mediamarkt-proje",
   "techStack": {
     "languages": [],
@@ -33,7 +33,7 @@
       "path": "Media-Markt-clone--main",
       "purpose": null,
       "fileCount": 10,
-      "lastAccessed": 1776622032448,
+      "lastAccessed": 1777123948169,
       "keyFiles": [
         "README.md",
         "next.config.js",
@@ -46,7 +46,7 @@
       "path": "Mediamarkt-kampanya",
       "purpose": null,
       "fileCount": 17,
-      "lastAccessed": 1776622032448,
+      "lastAccessed": 1777123948169,
       "keyFiles": [
         "MASTER_ARCHITECTURE_EXTRACTION.md",
         "components.json",
@@ -59,7 +59,7 @@
       "path": "amazon-kampajne-v2x",
       "purpose": null,
       "fileCount": 9,
-      "lastAccessed": 1776622032448,
+      "lastAccessed": 1777123948169,
       "keyFiles": [
         "README.md",
         "nuxt.config.ts",
@@ -72,13 +72,19 @@
       "path": "amazon-kampajne-v2x/app",
       "purpose": "Application code",
       "fileCount": 1,
-      "lastAccessed": 1776622032449,
+      "lastAccessed": 1777123948170,
       "keyFiles": [
         "app.vue"
       ]
     }
   },
   "hotPaths": [
+    {
+      "path": "Mediamarkt-kampanya/src/components/checkout/CheckoutLauncher.tsx",
+      "accessCount": 9,
+      "lastAccessed": 1777152298003,
+      "type": "file"
+    },
     {
       "path": "Mediamarkt-kampanya/src",
       "accessCount": 7,
@@ -98,12 +104,6 @@
       "type": "file"
     },
     {
-      "path": "Mediamarkt-kampanya/src/components/checkout/CheckoutLauncher.tsx",
-      "accessCount": 6,
-      "lastAccessed": 1776626860297,
-      "type": "file"
-    },
-    {
       "path": "Mediamarkt-kampanya/src/components/catalog/ProductCardTw.tsx",
       "accessCount": 5,
       "lastAccessed": 1776626134257,
@@ -113,6 +113,12 @@
       "path": "Mediamarkt-kampanya/src/components/layout/StoreHeader.tsx",
       "accessCount": 5,
       "lastAccessed": 1776626828549,
+      "type": "file"
+    },
+    {
+      "path": "Mediamarkt-kampanya/src/app/api/checkout-sessions/[slug]/steps/[stepKey]/submit/route.ts",
+      "accessCount": 5,
+      "lastAccessed": 1777152335749,
       "type": "file"
     },
     {
@@ -128,6 +134,12 @@
       "type": "directory"
     },
     {
+      "path": "Mediamarkt-kampanya/src/components/checkout/lovable/OrderSummary.tsx",
+      "accessCount": 4,
+      "lastAccessed": 1777152320567,
+      "type": "file"
+    },
+    {
       "path": "Mediamarkt-kampanya/src/contracts/catalog.ts",
       "accessCount": 3,
       "lastAccessed": 1776598945188,
@@ -137,6 +149,12 @@
       "path": "Mediamarkt-kampanya/src/storefront/state/cart-store.ts",
       "accessCount": 3,
       "lastAccessed": 1776622127229,
+      "type": "file"
+    },
+    {
+      "path": "Mediamarkt-kampanya/src/components/checkout/CheckoutExperience.tsx",
+      "accessCount": 3,
+      "lastAccessed": 1777152432893,
       "type": "file"
     },
     {
@@ -167,6 +185,18 @@
       "path": "Mediamarkt-kampanya/src/app/layout.tsx",
       "accessCount": 2,
       "lastAccessed": 1776628686893,
+      "type": "file"
+    },
+    {
+      "path": "Mediamarkt-kampanya/src/contracts/session.ts",
+      "accessCount": 2,
+      "lastAccessed": 1777151828830,
+      "type": "file"
+    },
+    {
+      "path": "Mediamarkt-kampanya/src/contracts/workflow.ts",
+      "accessCount": 2,
+      "lastAccessed": 1777151828864,
       "type": "file"
     },
     {
@@ -230,12 +260,6 @@
       "type": "file"
     },
     {
-      "path": "Mediamarkt-kampanya/src/contracts/session.ts",
-      "accessCount": 1,
-      "lastAccessed": 1776628542095,
-      "type": "file"
-    },
-    {
       "path": "Mediamarkt-kampanya/src/panel/pages/index.tsx",
       "accessCount": 1,
       "lastAccessed": 1776628546090,
@@ -260,12 +284,6 @@
       "type": "file"
     },
     {
-      "path": "Mediamarkt-kampanya/src/contracts/workflow.ts",
-      "accessCount": 1,
-      "lastAccessed": 1776628550380,
-      "type": "file"
-    },
-    {
       "path": "Mediamarkt-kampanya/src/panel/pages/message-page.tsx",
       "accessCount": 1,
       "lastAccessed": 1776628555415,
@@ -281,6 +299,12 @@
       "path": "Mediamarkt-kampanya/src/panel/pages/warning-page.tsx",
       "accessCount": 1,
       "lastAccessed": 1776628555917,
+      "type": "file"
+    },
+    {
+      "path": "Mediamarkt-kampanya/src/app/checkout/page.tsx",
+      "accessCount": 1,
+      "lastAccessed": 1777150630871,
       "type": "file"
     }
   ],

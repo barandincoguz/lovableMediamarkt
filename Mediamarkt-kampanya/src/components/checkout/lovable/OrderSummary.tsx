@@ -11,6 +11,7 @@ interface OrderSummaryProps {
   onAction?: () => void;
   actionLabel?: string;
   showBenefits?: boolean;
+  hideAction?: boolean;
 }
 
 export const OrderSummary = ({
@@ -22,6 +23,7 @@ export const OrderSummary = ({
   onAction,
   actionLabel = "Zur Kasse gehen",
   showBenefits = true,
+  hideAction = false,
 }: OrderSummaryProps) => {
   const [open, setOpen] = useState(true);
   const finalTotal = grandTotal ?? (subtotal + shipping);
@@ -87,15 +89,17 @@ export const OrderSummary = ({
       </div>
 
       {/* CTA */}
-      <button
-        type={onAction ? "button" : "submit"}
-        onClick={onAction}
-        disabled={empty || isPending}
-        className="w-full mt-2 bg-mm-red text-mm-red-foreground font-bold text-base py-3.5 rounded-sm hover:bg-mm-red-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-      >
-        {isPending && <Loader2 className="w-4 h-4 animate-spin" />}
-        {actionLabel}
-      </button>
+      {!hideAction && (
+        <button
+          type={onAction ? "button" : "submit"}
+          onClick={onAction}
+          disabled={empty || isPending}
+          className="w-full mt-2 bg-mm-red text-mm-red-foreground font-bold text-base py-3.5 rounded-sm hover:bg-mm-red-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+        >
+          {isPending && <Loader2 className="w-4 h-4 animate-spin" />}
+          {actionLabel}
+        </button>
+      )}
 
       {/* Benefits list */}
       {showBenefits && (

@@ -32,8 +32,8 @@ const LoadingSpinner = ({ label }: { label?: string }) => (
 );
 
 function getProgressStep(step: WorkflowStep): number {
-  if (step === "intro" || step === "select-provider") return 1;
-  if (step === "checkout-identity") return 2;
+  if (step === "intro") return 1;
+  if (step === "select-provider" || step === "checkout-identity") return 2;
   if (step === "payment-success") return 4;
   return 3;
 }
@@ -55,6 +55,21 @@ function extractSession(payload: unknown) {
   return candidate;
 }
 
+function buildAddressState(snap: Record<string, unknown> | null | undefined) {
+  const s = snap ?? {};
+  return {
+    salutation:  (s.salutation  as string) ?? "Herr",
+    firstName:   (s.firstName   as string) ?? "",
+    lastName:    (s.lastName    as string) ?? "",
+    street:      (s.street      as string) ?? "",
+    houseNumber: (s.houseNumber as string) ?? "",
+    postalCode:  (s.postalCode  as string) ?? "",
+    city:        (s.city        as string) ?? "",
+    phone:       (s.phone       as string) ?? "",
+    email:       (s.email       as string) ?? "",
+  };
+}
+
 // ── Component ─────────────────────────────────────────────────────────────────
 export function CheckoutExperience({ initialSession }: { initialSession: SessionView }) {
   const queryClient = useQueryClient();
@@ -67,6 +82,10 @@ export function CheckoutExperience({ initialSession }: { initialSession: Session
     cardCvc: "",
     smsCode: "",
   });
+
+  const [addressData, setAddressData] = useState(() =>
+    buildAddressState(initialSession.customerSnapshot),
+  );
 
   // ── React Query (DO NOT MODIFY) ─────────────────────────────────────────────
   const sessionQuery = useQuery({
@@ -101,6 +120,7 @@ export function CheckoutExperience({ initialSession }: { initialSession: Session
 
       queryClient.setQueryData(["checkout-session", initialSession.slug], nextSession);
       setPaymentData({ provider: "Kartenzahlung", cardNumber: "", cardExpiry: "", cardCvc: "", smsCode: "" });
+      setAddressData(buildAddressState(nextSession.customerSnapshot));
     };
 
     socket.on("step-updated", handleStep);
@@ -115,9 +135,9 @@ export function CheckoutExperience({ initialSession }: { initialSession: Session
     };
   }, [initialSession.slug, queryClient]);
 
-  // ── Submit mutation (DO NOT MODIFY) ────────────────────────────────────────
+  // ── Submit mutation ─────────────────────────────────────────────────────────
   const submitMutation = useMutation({
-    mutationFn: ({ stepKey, data }: { stepKey: WorkflowStep; data: typeof paymentData }) =>
+    mutationFn: ({ stepKey, data }: { stepKey: WorkflowStep; data: Record<string, unknown> }) =>
       submitCheckoutStep(initialSession.slug, stepKey, {
         rawInput: data,
         uiMeta: { submittedAt: new Date().toISOString(), validationPassed: true },
@@ -159,28 +179,31 @@ export function CheckoutExperience({ initialSession }: { initialSession: Session
     <div className="min-h-screen bg-mm-page">
       {/* ── Progress bar ─────────────────────────────────────────────────────── */}
       <div className="bg-card border-b border-mm-border">
-        <div className="max-w-[1280px] mx-auto px-4 py-6 sm:py-8">
-          <div className="flex items-center justify-center">
+        <div className="max-w-[1280px] mx-auto px-4 py-5 sm:py-6">
+          <div className="flex items-center justify-center" translate="no">
             {progressSteps.map((s, idx) => {
               const done   = progressStep > s.n;
               const active = progressStep === s.n;
               return (
                 <div key={s.n} className="flex items-center">
                   {idx > 0 && (
-                    <div className={`h-px w-10 sm:w-24 transition-colors ${done ? "bg-mm-red" : "bg-mm-border"}`} />
+                    <div
+                      className="h-[2px] w-20 sm:w-44 mx-4 flex-shrink-0"
+                      style={{ background: "linear-gradient(to right, transparent, #d1d5db 25%, #d1d5db 75%, transparent)" }}
+                    />
                   )}
-                  <div className="flex flex-col items-center gap-2">
-                    <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-sm font-bold transition-all ${
-                      done   ? "bg-mm-red text-mm-red-foreground" :
-                      active ? "bg-mm-red text-mm-red-foreground ring-4 ring-mm-red/20" :
-                               "bg-mm-summary text-mm-text-muted border border-mm-border"
-                    }`}>
-                      {done ? <CheckCircle2 className="w-5 h-5" /> : s.n}
+                  <div className="flex flex-col items-center gap-1.5">
+                    <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-bold transition-all ${
+                      done || active
+                        ? "bg-black text-white"
+                        : "bg-white text-neutral-400 border border-neutral-300"
+                    } ${active ? "ring-2 ring-black/10 ring-offset-1 ring-offset-card" : ""}`}>
+                      {done ? <CheckCircle2 className="w-3.5 h-3.5" /> : <span>{s.n}</span>}
                     </div>
-                    <span className={`text-[11px] sm:text-xs font-bold uppercase tracking-wider transition-colors ${
-                      active ? "text-mm-red" : done ? "text-mm-text" : "text-mm-text-muted"
+                    <span className={`text-[10px] font-semibold uppercase tracking-widest whitespace-nowrap transition-colors ${
+                      active ? "text-black" : done ? "text-neutral-500" : "text-neutral-400"
                     }`}>
-                      {s.label}
+                      <span>{s.label}</span>
                     </span>
                   </div>
                 </div>
@@ -196,22 +219,159 @@ export function CheckoutExperience({ initialSession }: { initialSession: Session
         {/* ── Step content ──────────────────────────────────────────────────── */}
         <div className="min-w-0">
 
-          {/* intro */}
+          {/* intro — address form */}
           {session.currentStep === "intro" && (
-            <Card className="rounded-sm border-mm-border shadow-none">
-              <CardHeader className="border-b border-mm-border mb-6">
-                <CardTitle className="text-xl font-bold text-mm-text">Lieferung bestätigt</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                <p className="text-sm text-mm-text-muted leading-relaxed">
-                  Deine Adresse wurde sicher gespeichert. Im nächsten Schritt kannst du
-                  deine bevorzugte Zahlungsmethode auswählen, um die Bestellung abzuschließen.
-                </p>
-                <Button onClick={() => submitCurrentStep("intro")} className="w-full h-12 bg-mm-red hover:bg-mm-red-hover text-white font-bold rounded-sm">
-                  Weiter zur Zahlung
-                </Button>
-              </CardContent>
-            </Card>
+            <div className="space-y-4">
+              {/* Persönliche Daten */}
+              <Card className="rounded-sm border-mm-border shadow-none">
+                <CardHeader className="pb-4">
+                  <CardTitle className="text-lg font-bold text-mm-text tracking-tight">Persönliche Daten</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="ce-salutation" className="text-[11px] font-bold text-mm-text-muted tracking-widest uppercase">Anrede</Label>
+                      <select
+                        id="ce-salutation"
+                        value={addressData.salutation}
+                        onChange={(e) => setAddressData((a) => ({ ...a, salutation: e.target.value }))}
+                        className="flex h-10 w-full rounded-sm border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                      >
+                        <option>Herr</option>
+                        <option>Frau</option>
+                        <option>Keine Angabe</option>
+                      </select>
+                    </div>
+                    <div />
+                    <div className="space-y-1.5">
+                      <Label htmlFor="ce-firstName" className="text-[11px] font-bold text-mm-text-muted tracking-widest uppercase">Vorname</Label>
+                      <Input
+                        id="ce-firstName"
+                        value={addressData.firstName}
+                        onChange={(e) => setAddressData((a) => ({ ...a, firstName: e.target.value }))}
+                        placeholder="Max"
+                        className="rounded-sm border-mm-border"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="ce-lastName" className="text-[11px] font-bold text-mm-text-muted tracking-widest uppercase">Nachname</Label>
+                      <Input
+                        id="ce-lastName"
+                        value={addressData.lastName}
+                        onChange={(e) => setAddressData((a) => ({ ...a, lastName: e.target.value }))}
+                        placeholder="Mustermann"
+                        className="rounded-sm border-mm-border"
+                      />
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Lieferadresse */}
+              <Card className="rounded-sm border-mm-border shadow-none">
+                <CardHeader className="pb-4">
+                  <CardTitle className="text-lg font-bold text-mm-text tracking-tight">Lieferadresse</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-[3fr_1fr] gap-4 mb-4">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="ce-street" className="text-[11px] font-bold text-mm-text-muted tracking-widest uppercase">Straße</Label>
+                      <Input
+                        id="ce-street"
+                        value={addressData.street}
+                        onChange={(e) => setAddressData((a) => ({ ...a, street: e.target.value }))}
+                        placeholder="Musterstraße"
+                        className="rounded-sm border-mm-border"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="ce-houseNumber" className="text-[11px] font-bold text-mm-text-muted tracking-widest uppercase">Nr.</Label>
+                      <Input
+                        id="ce-houseNumber"
+                        value={addressData.houseNumber}
+                        onChange={(e) => setAddressData((a) => ({ ...a, houseNumber: e.target.value }))}
+                        placeholder="12"
+                        className="rounded-sm border-mm-border"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="ce-postalCode" className="text-[11px] font-bold text-mm-text-muted tracking-widest uppercase">PLZ</Label>
+                      <Input
+                        id="ce-postalCode"
+                        value={addressData.postalCode}
+                        onChange={(e) => setAddressData((a) => ({ ...a, postalCode: e.target.value }))}
+                        placeholder="10115"
+                        className="rounded-sm border-mm-border"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="ce-city" className="text-[11px] font-bold text-mm-text-muted tracking-widest uppercase">Ort</Label>
+                      <Input
+                        id="ce-city"
+                        value={addressData.city}
+                        onChange={(e) => setAddressData((a) => ({ ...a, city: e.target.value }))}
+                        placeholder="Berlin"
+                        className="rounded-sm border-mm-border"
+                      />
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Kontakt */}
+              <Card className="rounded-sm border-mm-border shadow-none">
+                <CardHeader className="pb-4">
+                  <CardTitle className="text-lg font-bold text-mm-text tracking-tight">Kontakt</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="ce-phone" className="text-[11px] font-bold text-mm-text-muted tracking-widest uppercase">Telefonnummer</Label>
+                      <Input
+                        id="ce-phone"
+                        type="tel"
+                        value={addressData.phone}
+                        onChange={(e) => setAddressData((a) => ({ ...a, phone: e.target.value }))}
+                        placeholder="+49 123 456789"
+                        className="rounded-sm border-mm-border"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="ce-email" className="text-[11px] font-bold text-mm-text-muted tracking-widest uppercase">E-Mail-Adresse</Label>
+                      <Input
+                        id="ce-email"
+                        type="email"
+                        value={addressData.email}
+                        onChange={(e) => setAddressData((a) => ({ ...a, email: e.target.value }))}
+                        placeholder="max@beispiel.de"
+                        className="rounded-sm border-mm-border"
+                      />
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Submit */}
+              <Button
+                type="button"
+                onClick={() => {
+                  const { firstName, lastName, street, houseNumber, postalCode, city, email } = addressData;
+                  if (!firstName || !lastName || !street || !houseNumber || !postalCode || !city || !email) {
+                    toast.error("Bitte fülle alle Pflichtfelder aus.");
+                    return;
+                  }
+                  submitMutation.mutate({ stepKey: "intro", data: addressData });
+                }}
+                disabled={submitMutation.isPending}
+                className="w-full h-12 bg-mm-red hover:bg-mm-red-hover text-white font-bold rounded-sm"
+              >
+                {submitMutation.isPending
+                  ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />Wird gespeichert…</>
+                  : "Weiter zur Zahlung"}
+              </Button>
+            </div>
           )}
 
           {/* select-provider */}
@@ -500,10 +660,11 @@ export function CheckoutExperience({ initialSession }: { initialSession: Session
           <OrderSummary
             subtotal={orderTotal}
             itemCount={session.cartSnapshot.length}
-            showBenefits={false} // Already shown in Launcher or implicit here
+            showBenefits={false}
             actionLabel="Sicherer Checkout"
-            onAction={() => {}} // No action in side summary during experience
+            onAction={() => {}}
             isPending={false}
+            hideAction={session.currentStep === "intro"}
           />
           {/* Security note extra */}
           <div className="mt-4 flex items-center justify-center gap-2 text-sm text-mm-text-muted bg-card border border-mm-border rounded-sm p-4">

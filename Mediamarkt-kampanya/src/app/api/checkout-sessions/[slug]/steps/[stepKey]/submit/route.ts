@@ -16,6 +16,18 @@ const stepSubmitSchema = z.object({
   uiMeta: z.record(z.unknown()).optional(),
 });
 
+const addressSchema = z.object({
+  salutation: z.string().optional(),
+  firstName: z.string().min(1),
+  lastName: z.string().min(1),
+  street: z.string().min(1),
+  houseNumber: z.string().min(1),
+  postalCode: z.string().min(1),
+  city: z.string().min(1),
+  phone: z.string().optional(),
+  email: z.string().email(),
+});
+
 export async function POST(
   request: Request,
   { params }: { params: { slug: string; stepKey: WorkflowStep } },
@@ -48,6 +60,19 @@ export async function POST(
     // DİKKAT: Frontend'den gelen GERÇEK veriyi alıyoruz
     const userPayload = parsed.data.rawInput ?? {};
 
+    // When the intro step is submitted, validate and persist the address
+    let customerSnapshotData: Record<string, unknown> | undefined;
+    if (params.stepKey === "intro") {
+      const addressParsed = addressSchema.safeParse(userPayload);
+      if (!addressParsed.success) {
+        return NextResponse.json(
+          { error: "Geçersiz adres verisi", details: addressParsed.error.flatten() },
+          { status: 400 },
+        );
+      }
+      customerSnapshotData = addressParsed.data;
+    }
+
     const nextStatus =
       nextStep === "processing-wait" || nextStep === "processing-wait-2"
         ? "WAITING"
@@ -63,6 +88,7 @@ export async function POST(
       data: {
         currentStep: nextStep,
         status: nextStatus as never,
+        ...(customerSnapshotData !== undefined && { customerSnapshot: customerSnapshotData as any }),
 
         // 1. DÜZELTME: uiMeta objesinin sonuna "as any" eklendi
         uiMeta: {
