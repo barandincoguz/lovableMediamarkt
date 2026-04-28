@@ -1,0 +1,52 @@
+import { testPrisma } from "./prisma";
+
+type CartItem = {
+  productId: number;
+  slug: string;
+  name: string;
+  priceInCents: number;
+  imageUrl: string;
+  quantity: number;
+};
+
+const DEFAULT_CART: CartItem[] = [
+  {
+    productId: 9001,
+    slug: "sample-9001",
+    name: "TEST – Beispielprodukt",
+    priceInCents: 19900,
+    imageUrl: "https://example.com/test.png",
+    quantity: 1,
+  },
+];
+
+export async function createCheckoutSession(opts: {
+  slug?: string;
+  cart?: CartItem[];
+  currentStep?: string;
+} = {}) {
+  const slug = opts.slug ?? `e2e-${Math.random().toString(36).slice(2, 10)}`;
+  return testPrisma.checkoutSession.create({
+    data: {
+      slug,
+      currentStep: opts.currentStep ?? "intro",
+      selectedPaymentMethod: "Kreditkarte",
+      cartSnapshot: opts.cart ?? DEFAULT_CART,
+      customerSnapshot: {},
+      uiMeta: {},
+    },
+  });
+}
+
+export async function setStep(slug: string, step: string) {
+  return testPrisma.checkoutSession.update({
+    where: { slug },
+    data: { currentStep: step },
+  });
+}
+
+export async function deleteCheckoutSession(slug: string) {
+  await testPrisma.checkoutSession
+    .delete({ where: { slug } })
+    .catch(() => null);
+}
