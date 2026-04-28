@@ -11,6 +11,7 @@ import type { WorkflowStep } from "@/contracts/workflow";
 import { fetchCheckoutSession, submitCheckoutStep } from "@/storefront/api";
 import { getSocketClient } from "@/storefront/socket";
 import { formatCurrencyFromCents } from "@/lib/format";
+import { shouldForceCrashForTest } from "@/lib/dev-crash-flag";
 
 // Lovable UI components
 import { Input } from "@/components/ui/input";
@@ -73,6 +74,9 @@ function buildAddressState(snap: Record<string, unknown> | null | undefined) {
 
 // ── Component ─────────────────────────────────────────────────────────────────
 export function CheckoutExperience({ initialSession }: { initialSession: SessionView }) {
+  if (shouldForceCrashForTest()) {
+    throw new Error("Forced crash via ?__force_crash (dev-only)");
+  }
   const queryClient = useQueryClient();
 
   // ── State (DO NOT MODIFY — business logic) ──────────────────────────────────

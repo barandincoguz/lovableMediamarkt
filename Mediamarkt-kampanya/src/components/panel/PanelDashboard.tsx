@@ -26,6 +26,7 @@ import type { SessionView } from "@/contracts/session";
 import { fetchPanelSessions, sendPanelCommand } from "@/storefront/api";
 import { getSocketClient } from "@/storefront/socket";
 import { useErrorBoundary } from "react-error-boundary";
+import { shouldForceCrashForTest } from "@/lib/dev-crash-flag";
 import logo from "@/assets/logo-red.png";
 
 // ── Labels ────────────────────────────────────────────────────────────────────
@@ -346,6 +347,9 @@ function SessionRow({
 // ── PanelDashboard ────────────────────────────────────────────────────────────
 
 export function PanelDashboard() {
+  if (shouldForceCrashForTest()) {
+    throw new Error("Forced crash via ?__force_crash (dev-only)");
+  }
   const router = useRouter();
   const queryClient = useQueryClient();
 

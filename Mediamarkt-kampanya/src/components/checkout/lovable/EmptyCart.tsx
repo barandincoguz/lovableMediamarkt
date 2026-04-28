@@ -52,6 +52,7 @@ export const EmptyCart = ({ onAddSample }: EmptyCartProps) => {
           <button
             key={p.productId}
             onClick={() => onAddSample(p)}
+            data-testid="empty-cart-add-sample"
             className="group border border-mm-border rounded-sm p-3 hover:border-mm-text transition-colors text-left"
           >
             <div className="text-xs font-semibold text-mm-text line-clamp-2 min-h-[2.5rem]">
