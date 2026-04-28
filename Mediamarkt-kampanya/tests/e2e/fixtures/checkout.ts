@@ -46,6 +46,8 @@ export async function setStep(slug: string, step: string) {
 }
 
 export async function deleteCheckoutSession(slug: string) {
+  // Schema declares onDelete: Cascade for SessionEvent, PaymentState,
+  // and PanelCommandLog, so a single delete is enough.
   await testPrisma.checkoutSession
     .delete({ where: { slug } })
     .catch(() => null);

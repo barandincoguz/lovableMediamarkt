@@ -22,7 +22,18 @@ export default async function globalSetup() {
   // 3. Seed it. The seed script is idempotent (upsert) so re-runs are safe.
   execSync("npx tsx prisma/seed.ts", { env, stdio: "inherit" });
 
-  // 4. Acquire panel auth cookie for the chromium-panel project. webServer
+  // 4. Wipe any CheckoutSessions accumulated from prior test runs. We don't
+  //    care about isolation between specs in the same run (per design spec)
+  //    but stale data across runs pollutes the panel UI and screenshots.
+  //    Cascade FKs handle dependent rows.
+  const { PrismaClient } = await import("@prisma/client");
+  const cleaner = new PrismaClient({
+    datasources: { db: { url: TEST_DB_URL } },
+  });
+  await cleaner.checkoutSession.deleteMany({}).catch(() => null);
+  await cleaner.$disconnect();
+
+  // 5. Acquire panel auth cookie for the chromium-panel project. webServer
   //    has been booted by Playwright before globalSetup runs.
   const ctx = await request.newContext({ baseURL: BASE_URL });
   const password = process.env.PANEL_PASSWORD ?? "sero123";

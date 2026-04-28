@@ -10,6 +10,10 @@ export const STOREFRONT_DE = {
     selectProvider: "Zahlungsart wählen",
     paymentAuth: "Sicherheitsüberprüfung (3D Secure)",
     paymentSuccess: "Vielen Dank für deinen Einkauf!",
+    processingLoading: "Zahlung wird autorisiert",
+    processingWait: "Bitte warten",
+    manualReviewMessage: "Wichtige Mitteilung",
+    paymentWarning: "Zahlung abgelehnt",
   },
   errorBoundary: {
     headline: "Ein unerwarteter Fehler ist aufgetreten.",
@@ -24,6 +28,17 @@ export const PANEL_TR = {
   loginSubmitButton: "Giriş yap",
   loginInvalidPasswordError: "Geçersiz şifre",
   dashboardBrand: "MM Kontrol",
+  cmd: {
+    approve: "Onayla",
+    reject: "Red",
+    retry: "Tekrar",
+    waitDropdownTrigger: "Beklet",
+    waitOptionPrimary: "Banka Bekletme 1",
+    waitOptionSecondary: "Ek Onay Bekletme",
+    waitOptionLoading: "Yükleniyor (Spinner)",
+    reset: "Sıfırla",
+    operatorMessageToggle: "Operatör Mesajı",
+  },
   errorBoundary: {
     headline: "Beklenmeyen bir hata oluştu.",
     retryButton: "Tekrar dene",
