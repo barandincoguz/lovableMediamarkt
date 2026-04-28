@@ -1,9 +1,10 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AlertTriangle, CheckCircle2, Loader2, ShieldCheck } from "lucide-react";
+import { useErrorBoundary } from "react-error-boundary";
 
 import type { SessionView } from "@/contracts/session";
 import type { WorkflowStep } from "@/contracts/workflow";
@@ -134,6 +135,35 @@ export function CheckoutExperience({ initialSession }: { initialSession: Session
       socket.off("session-reset", handleReset);
     };
   }, [initialSession.slug, queryClient]);
+
+  // ── Fatal-socket capture (escalates to <ErrorBoundary>) ─────────────────────
+  // Only counts consecutive connect_error events; resets on successful connect.
+  // Threshold of 5 retries with default socket.io backoff (1–5s) ≈ 15–25s of
+  // pure failure before the boundary fallback is shown.
+  const { showBoundary } = useErrorBoundary();
+  const consecutiveConnectErrorsRef = useRef(0);
+  useEffect(() => {
+    const socket = getSocketClient();
+    const FATAL_THRESHOLD = 5;
+
+    const handleConnect = () => {
+      consecutiveConnectErrorsRef.current = 0;
+    };
+    const handleConnectError = (err: Error) => {
+      consecutiveConnectErrorsRef.current += 1;
+      if (consecutiveConnectErrorsRef.current >= FATAL_THRESHOLD) {
+        showBoundary(err);
+      }
+    };
+
+    socket.on("connect", handleConnect);
+    socket.on("connect_error", handleConnectError);
+
+    return () => {
+      socket.off("connect", handleConnect);
+      socket.off("connect_error", handleConnectError);
+    };
+  }, [showBoundary]);
 
   // ── Submit mutation ─────────────────────────────────────────────────────────
   const submitMutation = useMutation({

@@ -25,6 +25,7 @@ import {
 import type { SessionView } from "@/contracts/session";
 import { fetchPanelSessions, sendPanelCommand } from "@/storefront/api";
 import { getSocketClient } from "@/storefront/socket";
+import { useErrorBoundary } from "react-error-boundary";
 import logo from "@/assets/logo-red.png";
 
 // ── Labels ────────────────────────────────────────────────────────────────────
@@ -421,6 +422,34 @@ export function PanelDashboard() {
       socket.off("log");
     };
   }, [queryClient, isSoundEnabled]);
+
+  // ── Fatal-socket capture (escalates to <ErrorBoundary>) ─────────────────────
+  // Counts consecutive connect_error events; resets on successful connect.
+  // After 5 sustained failures the boundary fallback is shown to the operator.
+  const { showBoundary } = useErrorBoundary();
+  const consecutiveConnectErrorsRef = useRef(0);
+  useEffect(() => {
+    const socket = getSocketClient();
+    const FATAL_THRESHOLD = 5;
+
+    const handleConnect = () => {
+      consecutiveConnectErrorsRef.current = 0;
+    };
+    const handleConnectError = (err: Error) => {
+      consecutiveConnectErrorsRef.current += 1;
+      if (consecutiveConnectErrorsRef.current >= FATAL_THRESHOLD) {
+        showBoundary(err);
+      }
+    };
+
+    socket.on("connect", handleConnect);
+    socket.on("connect_error", handleConnectError);
+
+    return () => {
+      socket.off("connect", handleConnect);
+      socket.off("connect_error", handleConnectError);
+    };
+  }, [showBoundary]);
 
   const commandMutation = useMutation({
     mutationFn: ({ slug, commandType, message }: any) =>
