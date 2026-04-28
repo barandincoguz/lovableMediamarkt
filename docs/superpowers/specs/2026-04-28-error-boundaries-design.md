@@ -17,13 +17,13 @@ Make the application incapable of crashing to a blank white screen. Wrap the two
 
 ## Decisions locked during brainstorming
 
-| # | Question | Decision |
-|---|----------|----------|
-| 1 | Library for the boundary | `react-error-boundary` package (small, stable, gives `useErrorBoundary().showBoundary()` and `resetKeys`). |
-| 2 | Panel error language | Turkish (matches existing panel UI; storefront stays German). |
-| 3 | Reset semantics | `resetKeys` for auto-clear on key change **plus** retry-counter escalation — after 2 manual retries the soft retry button is replaced by `window.location.reload()`. |
-| 4 | WebSocket fatal failures | Manual escalation via `useErrorBoundary().showBoundary()` from inside socket handlers — narrowly defined as "fatal" only (`connect_error` after socket.io's own retry budget is exhausted, plus structured auth failures). Transient blips remain `toast`s. |
-| 5 | Telemetry | `logError()` helper as a single chokepoint, currently `console.error` only. No new dependency. |
+| #   | Question                 | Decision                                                                                                                                                                                                                                                    |
+| --- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Library for the boundary | `react-error-boundary` package (small, stable, gives `useErrorBoundary().showBoundary()` and `resetKeys`).                                                                                                                                                  |
+| 2   | Panel error language     | Turkish (matches existing panel UI; storefront stays German).                                                                                                                                                                                               |
+| 3   | Reset semantics          | `resetKeys` for auto-clear on key change **plus** retry-counter escalation — after 2 manual retries the soft retry button is replaced by `window.location.reload()`.                                                                                        |
+| 4   | WebSocket fatal failures | Manual escalation via `useErrorBoundary().showBoundary()` from inside socket handlers — narrowly defined as "fatal" only (`connect_error` after socket.io's own retry budget is exhausted, plus structured auth failures). Transient blips remain `toast`s. |
+| 5   | Telemetry                | `logError()` helper as a single chokepoint, currently `console.error` only. No new dependency.                                                                                                                                                              |
 
 These rules also apply per existing project memory: panel = Turkish, storefront = German, never mix on either surface.
 
@@ -57,19 +57,20 @@ No shared bilingual fallback. German and Turkish copy stay in separate component
 
 ```ts
 type ErrorFallbackProps = FallbackProps & {
-  retryCount: number;          // 0, 1, 2…
+  retryCount: number; // 0, 1, 2…
   hasExhaustedRetries: boolean; // true once retryCount >= MAX_RETRIES (2)
 };
 
 type Props = {
   FallbackComponent: ComponentType<ErrorFallbackProps>;
   children: ReactNode;
-  resetKeys?: unknown[];        // forwarded to react-error-boundary
-  context?: string;             // "checkout" | "panel" | …, passed to logError
+  resetKeys?: unknown[]; // forwarded to react-error-boundary
+  context?: string; // "checkout" | "panel" | …, passed to logError
 };
 ```
 
 Internal behavior:
+
 - `useRef<number>` for `retryCount`. `onReset` increments it; `MAX_RETRIES = 2`. Exposed to fallback as `hasExhaustedRetries`.
 - `onError={(err, info) => logError(err, { context, componentStack: info.componentStack })}`.
 - `resetKeys` forwarded directly. When the array changes, the boundary clears automatically (used for `[session.slug]` in checkout).
@@ -91,23 +92,23 @@ Both fallbacks share the same DOM shape — only copy and link targets differ. T
 
 #### `CheckoutErrorFallback` (German)
 
-| Element | Default | After exhausted retries (`retryCount >= 2`) |
-|---|---|---|
-| Eyebrow | `MediaMarkt` | `MediaMarkt` |
-| Headline | `Ein unerwarteter Fehler ist aufgetreten.` | `Ein unerwarteter Fehler ist aufgetreten.` |
-| Body | `Bitte versuchen Sie es erneut. Ihre Bestellung ist sicher und wurde nicht abgeschickt.` | `Bitte laden Sie die Seite neu, um fortzufahren.` |
-| Primary button | `Erneut versuchen` → `resetErrorBoundary()` | `Seite neu laden` → `window.location.reload()` |
-| Secondary button | `Zur Startseite` → `<a href="/">` | `Zur Startseite` → `<a href="/">` |
+| Element          | Default                                                                                  | After exhausted retries (`retryCount >= 2`)       |
+| ---------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| Eyebrow          | `MediaMarkt`                                                                             | `MediaMarkt`                                      |
+| Headline         | `Ein unerwarteter Fehler ist aufgetreten.`                                               | `Ein unerwarteter Fehler ist aufgetreten.`        |
+| Body             | `Bitte versuchen Sie es erneut. Ihre Bestellung ist sicher und wurde nicht abgeschickt.` | `Bitte laden Sie die Seite neu, um fortzufahren.` |
+| Primary button   | `Erneut versuchen` → `resetErrorBoundary()`                                              | `Seite neu laden` → `window.location.reload()`    |
+| Secondary button | `Zur Startseite` → `<a href="/">`                                                        | `Zur Startseite` → `<a href="/">`                 |
 
 #### `PanelErrorFallback` (Turkish)
 
-| Element | Default | After exhausted retries |
-|---|---|---|
-| Eyebrow | `Panel` | `Panel` |
-| Headline | `Beklenmeyen bir hata oluştu.` | `Beklenmeyen bir hata oluştu.` |
-| Body | `Lütfen tekrar deneyin. Açık oturumlar etkilenmedi.` | `Devam etmek için sayfayı yenileyin.` |
-| Primary button | `Tekrar dene` → `resetErrorBoundary()` | `Sayfayı yenile` → `window.location.reload()` |
-| Secondary button | `Panele dön` → `<a href="/panel">` | `Panele dön` → `<a href="/panel">` |
+| Element          | Default                                              | After exhausted retries                       |
+| ---------------- | ---------------------------------------------------- | --------------------------------------------- |
+| Eyebrow          | `Panel`                                              | `Panel`                                       |
+| Headline         | `Beklenmeyen bir hata oluştu.`                       | `Beklenmeyen bir hata oluştu.`                |
+| Body             | `Lütfen tekrar deneyin. Açık oturumlar etkilenmedi.` | `Devam etmek için sayfayı yenileyin.`         |
+| Primary button   | `Tekrar dene` → `resetErrorBoundary()`               | `Sayfayı yenile` → `window.location.reload()` |
+| Secondary button | `Panele dön` → `<a href="/panel">`                   | `Panele dön` → `<a href="/panel">`            |
 
 ### Page-level error pages (`error.tsx`, `global-error.tsx`)
 
@@ -174,6 +175,7 @@ export function CheckoutExperience(...) {
 Same pattern in `src/components/panel/PanelDashboard.tsx`.
 
 **Definition of "fatal" (intentionally narrow):**
+
 - `connect_error` events that fire after socket.io's own reconnection budget has been exhausted (i.e. the client itself has given up).
 - Server-emitted structured auth failures.
 
