@@ -1,7 +1,0 @@
-{
-  "tool_name": "Bash",
-  "tool_input_preview": "{\"command\":\"find /Users/barandincoguz/Desktop/Mediamarkt-proje/.omc /Users/barandincoguz/.omc -type f -name \\\"*.json\\\" 2>/dev/null | xargs grep -l \\\"ralplan\\\\|skill-active\\\" 2>/dev/null\",\"description\"...",
-  "error": "Exit code 1",
-  "timestamp": "2026-04-25T21:51:26.334Z",
-  "retry_count": 1
-}

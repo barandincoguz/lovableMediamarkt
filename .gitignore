@@ -1,2 +1,4 @@
 .omx/
+.omc/
+state/
 .env
