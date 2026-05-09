@@ -361,6 +361,10 @@ export function PanelDashboard() {
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const logsEndRef = useRef<HTMLDivElement | null>(null);
+  // Mirrors isSoundEnabled so the socket useEffect doesn't have to depend on
+  // it — toggling sound would otherwise re-run cleanup + re-register every
+  // listener, briefly dropping events that arrive in the gap.
+  const isSoundEnabledRef = useRef(false);
 
   useEffect(() => {
     if (isLogsExpanded && logsEndRef.current)
@@ -375,6 +379,7 @@ export function PanelDashboard() {
 
   useEffect(() => {
     localStorage.setItem("panel-sound-enabled", isSoundEnabled.toString());
+    isSoundEnabledRef.current = isSoundEnabled;
   }, [isSoundEnabled]);
 
   const sessionsQuery = useQuery({
@@ -384,7 +389,7 @@ export function PanelDashboard() {
   });
 
   const playNotificationSound = () => {
-    if (!isSoundEnabled || !audioRef.current) return;
+    if (!isSoundEnabledRef.current || !audioRef.current) return;
     audioRef.current.currentTime = 0;
     audioRef.current.play().catch(() => {});
   };
@@ -438,7 +443,7 @@ export function PanelDashboard() {
       socket.off("session-updated");
       socket.off("log");
     };
-  }, [queryClient, isSoundEnabled]);
+  }, [queryClient]);
 
   // ── Fatal-socket capture (escalates to <ErrorBoundary>) ─────────────────────
   // Counts consecutive connect_error events; resets on successful connect.
