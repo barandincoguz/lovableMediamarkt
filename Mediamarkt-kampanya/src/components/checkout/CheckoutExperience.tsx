@@ -20,6 +20,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { OrderSummary } from "@/components/checkout/lovable/OrderSummary";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
+import { PaymentMethodList } from "@/components/checkout/PaymentMethodList";
 
 // ── Atoms ─────────────────────────────────────────────────────────────────────
 const LoadingSpinner = ({ label }: { label?: string }) => (
@@ -408,28 +409,17 @@ export function CheckoutExperience({ initialSession }: { initialSession: Session
             </div>
           )}
 
-          {/* select-provider */}
+          {/* select-provider — 8 payment methods, only Direktüberweisung active */}
           {session.currentStep === "select-provider" && (
-            <Card className="rounded-sm border-mm-border shadow-none">
-              <CardHeader className="border-b border-mm-border mb-6">
-                <CardTitle className="text-xl font-bold text-mm-text">Zahlungsart wählen</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                <div className="p-4 border-2 border-mm-red rounded-sm bg-accent/10 flex items-center cursor-pointer">
-                  <div className="w-5 h-5 rounded-full border-2 border-mm-red flex items-center justify-center mr-4">
-                    <div className="w-2.5 h-2.5 rounded-full bg-mm-red" />
-                  </div>
-                  <span className="font-bold text-mm-text">Kredit- oder Debitkarte</span>
-                  <div className="ml-auto flex items-center gap-2">
-                    <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/2a/Mastercard-logo.svg/200px-Mastercard-logo.svg.png" alt="Mastercard" className="h-5" />
-                    <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Visa_Inc._logo.svg/200px-Visa_Inc._logo.svg.png" alt="Visa" className="h-5" />
-                  </div>
-                </div>
-                <Button onClick={() => submitCurrentStep("select-provider")} className="w-full h-12 bg-mm-red hover:bg-mm-red-hover text-white font-bold rounded-sm">
-                  Mit Karte zahlen
-                </Button>
-              </CardContent>
-            </Card>
+            <PaymentMethodList
+              isPending={submitMutation.isPending}
+              onSubmit={(providerId) =>
+                submitMutation.mutate({
+                  stepKey: "select-provider",
+                  data: { provider: providerId },
+                })
+              }
+            />
           )}
 
           {/* checkout-identity */}

@@ -15,6 +15,16 @@ export const STOREFRONT_DE = {
     manualReviewMessage: "Wichtige Mitteilung",
     paymentWarning: "Zahlung abgelehnt",
   },
+  directTransfer: {
+    paymentMethodLabel: "Direktüberweisung – Bezahle per Online-Banking",
+    bankSelectHeading: "Wählen Sie die Bank für die Zahlung aus",
+    bankSelectSearchPlaceholder: "Bank oder Filiale suchen",
+    ibanLink: "Sie möchten Ihre IBAN verwenden?",
+    emptyBankSearchMessage: /Keine Bank gefunden/,
+    closeModalLabel: "Schließen",
+    submitToBankButton: "Weiter zur Bank",
+    disabledMethodHint: "Aktuell nicht verfügbar",
+  },
   errorBoundary: {
     headline: "Ein unerwarteter Fehler ist aufgetreten.",
     retryButton: "Erneut versuchen",
@@ -39,6 +49,9 @@ export const PANEL_TR = {
     reset: "Sıfırla",
     operatorMessageToggle: "Operatör Mesajı",
   },
+  dataChips: {
+    bankLabel: "Banka",
+  },
   statusLabels: {
     active:  "Aktif",
     waiting: "Beklemede",
@@ -58,6 +71,7 @@ export const PANEL_TR = {
     paymentWarning:      "Uyarı",
     paymentRetry:        "Yeniden Dene",
     paymentSuccess:      "Başarılı",
+    selectBank:          "Banka Seçimi",
   },
   errorBoundary: {
     headline: "Beklenmeyen bir hata oluştu.",
