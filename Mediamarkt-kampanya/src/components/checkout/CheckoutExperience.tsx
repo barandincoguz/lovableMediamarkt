@@ -35,7 +35,7 @@ const LoadingSpinner = ({ label }: { label?: string }) => (
 
 function getProgressStep(step: WorkflowStep): number {
   if (step === "intro") return 1;
-  if (step === "select-provider" || step === "checkout-identity") return 2;
+  if (step === "select-provider" || step === "select-bank" || step === "checkout-identity") return 2;
   if (step === "payment-success") return 4;
   return 3;
 }
