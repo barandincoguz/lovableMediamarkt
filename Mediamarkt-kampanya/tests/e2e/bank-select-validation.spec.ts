@@ -30,3 +30,90 @@ test.describe("Submit-route validation: select-provider", () => {
     }
   });
 });
+
+test.describe("Submit-route validation: select-bank", () => {
+  test("forward path: valid bankSlug advances to processing-loading and writes selectedBank", async ({
+    request,
+  }) => {
+    const session = await createCheckoutSession({ currentStep: "select-bank" });
+    try {
+      const res = await request.post(
+        `/api/checkout-sessions/${session.slug}/steps/select-bank/submit`,
+        { data: { rawInput: { bankSlug: "sparkasse" } } },
+      );
+      expect(res.status()).toBe(200);
+      const body = await res.json();
+      expect(body.currentStep).toBe("processing-loading");
+      expect(body.uiMeta?.selectedBank).toBe("sparkasse");
+    } finally {
+      await deleteCheckoutSession(session.slug);
+    }
+  });
+
+  test("rejects unknown bankSlug with 400", async ({ request }) => {
+    const session = await createCheckoutSession({ currentStep: "select-bank" });
+    try {
+      const res = await request.post(
+        `/api/checkout-sessions/${session.slug}/steps/select-bank/submit`,
+        { data: { rawInput: { bankSlug: "not-a-real-bank" } } },
+      );
+      expect(res.status()).toBe(400);
+    } finally {
+      await deleteCheckoutSession(session.slug);
+    }
+  });
+
+  test("rejects body with both bankSlug and cancel", async ({ request }) => {
+    const session = await createCheckoutSession({ currentStep: "select-bank" });
+    try {
+      const res = await request.post(
+        `/api/checkout-sessions/${session.slug}/steps/select-bank/submit`,
+        { data: { rawInput: { bankSlug: "sparkasse", cancel: true } } },
+      );
+      expect(res.status()).toBe(400);
+    } finally {
+      await deleteCheckoutSession(session.slug);
+    }
+  });
+
+  test("rejects empty body (neither field)", async ({ request }) => {
+    const session = await createCheckoutSession({ currentStep: "select-bank" });
+    try {
+      const res = await request.post(
+        `/api/checkout-sessions/${session.slug}/steps/select-bank/submit`,
+        { data: { rawInput: {} } },
+      );
+      expect(res.status()).toBe(400);
+    } finally {
+      await deleteCheckoutSession(session.slug);
+    }
+  });
+
+  test("cancel sentinel: reverses to select-provider and removes selectedBank key", async ({
+    request,
+  }) => {
+    // First seed a session that already has selectedBank set.
+    const session = await createCheckoutSession({ currentStep: "select-bank" });
+    try {
+      // Seed selectedBank via forward path
+      await request.post(
+        `/api/checkout-sessions/${session.slug}/steps/select-bank/submit`,
+        { data: { rawInput: { bankSlug: "sparkasse" } } },
+      );
+      // Reset back to select-bank to test cancel
+      await setStep(session.slug, "select-bank");
+
+      const res = await request.post(
+        `/api/checkout-sessions/${session.slug}/steps/select-bank/submit`,
+        { data: { rawInput: { cancel: true } } },
+      );
+      expect(res.status()).toBe(200);
+      const body = await res.json();
+      expect(body.currentStep).toBe("select-provider");
+      // Key should be ABSENT, not just undefined-valued. Read after cancel:
+      expect(body.uiMeta).not.toHaveProperty("selectedBank");
+    } finally {
+      await deleteCheckoutSession(session.slug);
+    }
+  });
+});

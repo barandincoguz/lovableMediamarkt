@@ -5,6 +5,7 @@ import type { WorkflowStep } from "@/contracts/workflow";
 import { getNextStepForSubmission } from "@/core/workflow/engine";
 import { toSessionView } from "@/core/workflow/session-view";
 import { getActivePaymentMethodIds } from "@/core/checkout/payment-methods";
+import { BANKS } from "@/core/checkout/banks";
 import { prisma } from "@/lib/prisma";
 import { getIO } from "@/lib/socket-server";
 import { logger } from "@/lib/logger";
@@ -28,6 +29,31 @@ const addressSchema = z.object({
   phone: z.string().optional(),
   email: z.string().email(),
 });
+
+const selectBankBodySchema = z
+  .object({
+    bankSlug: z.string().optional(),
+    cancel: z.literal(true).optional(),
+  })
+  .superRefine((data, ctx) => {
+    const hasSlug = data.bankSlug !== undefined;
+    const hasCancel = data.cancel === true;
+    if (hasSlug === hasCancel) {
+      ctx.addIssue({
+        code: "custom",
+        message: hasSlug
+          ? "Provide exactly one of bankSlug or cancel, not both"
+          : "Provide either bankSlug or cancel",
+      });
+    }
+    if (hasSlug && !BANKS.some((b) => b.slug === data.bankSlug)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["bankSlug"],
+        message: "Unknown bank",
+      });
+    }
+  });
 
 export async function POST(
   request: Request,
@@ -56,8 +82,6 @@ export async function POST(
       return NextResponse.json({ error: "Session not found" }, { status: 404 });
     }
 
-    const nextStep = getNextStepForSubmission(params.stepKey);
-
     // DİKKAT: Frontend'den gelen GERÇEK veriyi alıyoruz
     const userPayload = parsed.data.rawInput ?? {};
 
@@ -68,6 +92,17 @@ export async function POST(
       if (typeof provider !== "string" || !activeIds.includes(provider)) {
         return NextResponse.json(
           { error: "Ungültige Zahlungsmethode" },
+          { status: 400 },
+        );
+      }
+    }
+
+    // NEW: select-bank validation (discriminated body)
+    if (params.stepKey === "select-bank") {
+      const bankParsed = selectBankBodySchema.safeParse(userPayload);
+      if (!bankParsed.success) {
+        return NextResponse.json(
+          { error: "Invalid select-bank payload", details: bankParsed.error.flatten() },
           { status: 400 },
         );
       }
@@ -86,6 +121,18 @@ export async function POST(
       customerSnapshotData = addressParsed.data;
     }
 
+    let nextStep: WorkflowStep = getNextStepForSubmission(params.stepKey);
+    let cancelSelectBank = false;
+
+    if (params.stepKey === "select-bank") {
+      // selectBankBodySchema already validated above
+      if ((userPayload as { cancel?: boolean }).cancel === true) {
+        nextStep = "select-provider";
+        cancelSelectBank = true;
+      }
+      // forward path keeps engine-derived nextStep ("processing-loading")
+    }
+
     const nextStatus =
       nextStep === "processing-wait" || nextStep === "processing-wait-2"
         ? "WAITING"
@@ -96,6 +143,34 @@ export async function POST(
         ? (session.uiMeta as Record<string, unknown>)
         : {};
 
+    // uiMeta write — handle select-bank cancel (key removal) vs forward (key write)
+    let nextUiMeta: Record<string, unknown>;
+    if (cancelSelectBank) {
+      // Destructuring rest: actually remove the selectedBank key, do not write undefined.
+      const { selectedBank: _removed, ...uiMetaWithoutBank } = currentUiMeta;
+      nextUiMeta = {
+        ...uiMetaWithoutBank,
+        ...parsed.data.uiMeta,
+        lastPayload: userPayload,
+      };
+    } else if (params.stepKey === "select-bank") {
+      // Forward: write selectedBank
+      const bankSlug = (userPayload as { bankSlug: string }).bankSlug;
+      nextUiMeta = {
+        ...currentUiMeta,
+        ...parsed.data.uiMeta,
+        selectedBank: bankSlug,
+        lastPayload: userPayload,
+      };
+    } else {
+      // Default behavior for all other steps (intro, payment-auth, etc.)
+      nextUiMeta = {
+        ...currentUiMeta,
+        ...parsed.data.uiMeta,
+        lastPayload: userPayload,
+      };
+    }
+
     const updatedSession = await prisma.checkoutSession.update({
       where: { id: session.id },
       data: {
@@ -104,11 +179,7 @@ export async function POST(
         ...(customerSnapshotData !== undefined && { customerSnapshot: customerSnapshotData as any }),
 
         // 1. DÜZELTME: uiMeta objesinin sonuna "as any" eklendi
-        uiMeta: {
-          ...currentUiMeta,
-          ...parsed.data.uiMeta,
-          lastPayload: userPayload,
-        } as any,
+        uiMeta: nextUiMeta as any,
 
         events: {
           create: {
