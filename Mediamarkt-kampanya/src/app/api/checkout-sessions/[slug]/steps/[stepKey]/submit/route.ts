@@ -125,6 +125,7 @@ export async function POST(
     const sessionView = toSessionView(updatedSession);
     const io = getIO();
     io?.to(`room-${session.slug}`).emit("step-updated", { session: sessionView });
+    io?.to("panel-observer").emit("session-updated", { session: sessionView });
 
     logger.info("Checkout step submitted", { slug: params.slug, step: params.stepKey, nextStep });
     return NextResponse.json(sessionView);
