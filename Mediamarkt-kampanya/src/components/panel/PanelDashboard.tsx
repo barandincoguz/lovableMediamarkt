@@ -414,6 +414,8 @@ export function PanelDashboard() {
     });
     socket.on("guest-joined",    () => queryClient.invalidateQueries({ queryKey: ["panel-sessions"] }));
     socket.on("session-deleted", () => queryClient.invalidateQueries({ queryKey: ["panel-sessions"] }));
+    // Patcher mirrors commandMutation.onSuccess below — keep in sync so the
+    // initiating panel and observing panels render identical session shapes.
     socket.on("session-updated", (payload: { session?: SessionView }) => {
       const next = payload?.session;
       if (!next) return;

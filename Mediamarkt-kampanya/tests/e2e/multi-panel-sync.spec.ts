@@ -33,6 +33,9 @@ test.describe("Multi-panel: live session sync via panel-observer", () => {
         rowB.getByText(PANEL_TR.statusLabels.active, { exact: true }),
       ).toBeVisible();
 
+      // Let socket transports upgrade. Mirrors wave3's settle window —
+      // without this, the very first command can fire before B's socket
+      // has finished joining panel-observer.
       await b.page.waitForTimeout(1_500);
 
       await clickApprove(a.page, session.slug);
