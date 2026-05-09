@@ -2,7 +2,8 @@ import type { PanelCommandType, WorkflowStep } from "@/contracts/workflow";
 
 const submitTransitions: Partial<Record<WorkflowStep, WorkflowStep>> = {
   intro: "select-provider",
-  "select-provider": "checkout-identity",
+  "select-provider": "select-bank",
+  "select-bank": "processing-loading",
   "checkout-identity": "payment-auth",
   "payment-auth": "processing-loading",
   "processing-loading": "processing-wait"

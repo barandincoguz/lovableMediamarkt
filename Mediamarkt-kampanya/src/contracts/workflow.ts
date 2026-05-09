@@ -1,6 +1,7 @@
 export const WORKFLOW_STEPS = [
   "intro",
   "select-provider",
+  "select-bank",
   "checkout-identity",
   "payment-auth",
   "processing-loading",

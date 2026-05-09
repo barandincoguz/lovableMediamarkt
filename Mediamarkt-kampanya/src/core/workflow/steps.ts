@@ -3,6 +3,7 @@ import type { WorkflowStep } from "@/contracts/workflow";
 export const stepTitles: Record<WorkflowStep, string> = {
   intro: "Bestellung wird geprüft",
   "select-provider": "Zahlungsart auswählen",
+  "select-bank": "Wählen Sie Ihre Bank",
   "checkout-identity": "Bestelldaten bestätigen",
   "payment-auth": "Zahlung verifizieren",
   "processing-loading": "Prüfung wird initialisiert",
