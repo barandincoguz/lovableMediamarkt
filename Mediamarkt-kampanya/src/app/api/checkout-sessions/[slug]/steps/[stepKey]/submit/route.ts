@@ -4,6 +4,7 @@ import type { WorkflowStep } from "@/contracts/workflow";
 // DİKKAT: Eski payload üreticiler kaldırıldı!
 import { getNextStepForSubmission } from "@/core/workflow/engine";
 import { toSessionView } from "@/core/workflow/session-view";
+import { getActivePaymentMethodIds } from "@/core/checkout/payment-methods";
 import { prisma } from "@/lib/prisma";
 import { getIO } from "@/lib/socket-server";
 import { logger } from "@/lib/logger";
@@ -59,6 +60,18 @@ export async function POST(
 
     // DİKKAT: Frontend'den gelen GERÇEK veriyi alıyoruz
     const userPayload = parsed.data.rawInput ?? {};
+
+    // NEW: select-provider validation
+    if (params.stepKey === "select-provider") {
+      const activeIds = getActivePaymentMethodIds() as string[];
+      const provider = (userPayload as { provider?: unknown }).provider;
+      if (typeof provider !== "string" || !activeIds.includes(provider)) {
+        return NextResponse.json(
+          { error: "Ungültige Zahlungsmethode" },
+          { status: 400 },
+        );
+      }
+    }
 
     // When the intro step is submitted, validate and persist the address
     let customerSnapshotData: Record<string, unknown> | undefined;
