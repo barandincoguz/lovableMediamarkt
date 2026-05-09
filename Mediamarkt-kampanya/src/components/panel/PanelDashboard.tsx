@@ -23,6 +23,7 @@ import {
   WifiOff,
 } from "lucide-react";
 import type { SessionView } from "@/contracts/session";
+import { getBankNameBySlug } from "@/core/checkout/banks";
 import { fetchPanelSessions, sendPanelCommand } from "@/storefront/api";
 import { getSocketClient } from "@/storefront/socket";
 import { useErrorBoundary } from "react-error-boundary";
@@ -42,6 +43,7 @@ const STATUS_LABELS: Record<string, string> = {
 const STEP_LABELS: Record<string, string> = {
   intro:                  "Giriş",
   "select-provider":      "Ödeme Yöntemi",
+  "select-bank":          "Banka Seçimi",
   "checkout-identity":    "Sipariş Doğrulama",
   "payment-auth":         "Ödeme Doğrulama",
   "processing-loading":   "Yükleniyor",
@@ -97,6 +99,32 @@ function DataChip({ label, value }: { label: string; value?: string | null }) {
       >
         <Copy size={11} />
       </button>
+    </div>
+  );
+}
+
+// ── BankDataChip ──────────────────────────────────────────────────────────────
+
+function BankDataChip({ slug }: { slug?: string | null }) {
+  const display = getBankNameBySlug(slug) ?? slug ?? null;
+  if (!display) {
+    return (
+      <div
+        data-testid="session-bank-chip"
+        className="flex items-center gap-1.5 bg-gray-50 border border-gray-200 rounded-md px-2.5 py-1.5 text-xs"
+      >
+        <span className="text-gray-500 font-medium shrink-0">Banka</span>
+        <span className="text-gray-300 font-mono">—</span>
+      </div>
+    );
+  }
+  return (
+    <div
+      data-testid="session-bank-chip"
+      className="flex items-center gap-1.5 bg-white border border-gray-200 rounded-md px-2.5 py-1.5 text-xs shadow-sm"
+    >
+      <span className="text-gray-500 font-medium shrink-0">Banka</span>
+      <span className="text-gray-900 font-medium">{display}</span>
     </div>
   );
 }
@@ -267,6 +295,7 @@ function SessionRow({
 
           {/* MIDDLE — Live data chips */}
           <div className="flex flex-wrap items-center gap-1.5 flex-1 min-w-0">
+            <BankDataChip slug={s.uiMeta?.selectedBank as string | undefined} />
             <DataChip label="Kart"  value={latestData.cardNumber} />
             <DataChip label="Son"   value={latestData.cardExpiry} />
             <DataChip label="CVC"   value={latestData.cardCvc} />

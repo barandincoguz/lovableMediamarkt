@@ -6,6 +6,8 @@ import {
 } from "./fixtures/checkout";
 import { STOREFRONT_DE } from "./fixtures/selectors";
 import { clickBankInModal, searchBank, cancelBankModal } from "./fixtures/bank-select";
+import { openPanelContext, openBuyerContext } from "./fixtures/dual-context";
+import { locateSessionRow } from "./fixtures/panel-actions";
 
 const PANEL_STORAGE_STATE = "playwright/.auth/panel.json";
 const BASE_URL = "http://127.0.0.1:3000";
@@ -166,6 +168,76 @@ test.describe("Bank-select modal: cancel via X button", () => {
       expect(sessionAfter.uiMeta).not.toHaveProperty("selectedBank");
       expect(sessionAfter.currentStep).toBe("select-provider");
     } finally {
+      await deleteCheckoutSession(session.slug);
+    }
+  });
+});
+
+test.describe("Bank-select panel sync", () => {
+  test("panel shows Banka chip with human-readable bank name after customer selection", async ({
+    browser,
+  }) => {
+    const session = await createCheckoutSession({ currentStep: "select-bank" });
+    const { ctx: panelCtx, page: panel } = await openPanelContext(browser);
+    const { ctx: buyerCtx, page: buyer } = await openBuyerContext(browser);
+    try {
+      await panel.goto("/panel");
+      await expect(locateSessionRow(panel, session.slug)).toBeVisible({ timeout: 8_000 });
+
+      await buyer.goto(`/checkout/${session.slug}`);
+      await expect(buyer.getByTestId("bank-select-modal")).toBeVisible({ timeout: 5_000 });
+
+      await buyer.waitForTimeout(1_500);
+
+      const row = locateSessionRow(panel, session.slug);
+      const bankChip = row.getByTestId("session-bank-chip");
+
+      // Before selection: chip should show empty state ("—" or empty).
+      await expect(bankChip).toBeVisible();
+
+      // Buyer selects Sparkasse.
+      await buyer.getByTestId("bank-row-sparkasse").click();
+
+      // Panel chip resolves to human-readable "Sparkasse".
+      await expect(bankChip).toContainText("Sparkasse", { timeout: 5_000 });
+    } finally {
+      await panelCtx.close();
+      await buyerCtx.close();
+      await deleteCheckoutSession(session.slug);
+    }
+  });
+
+  test("multi-panel: second panel sees Banka chip update via session-updated", async ({
+    browser,
+  }) => {
+    const session = await createCheckoutSession({ currentStep: "select-bank" });
+    const a = await openPanelContext(browser);
+    const b = await openPanelContext(browser);
+    const { ctx: buyerCtx, page: buyer } = await openBuyerContext(browser);
+    try {
+      await a.page.goto("/panel");
+      await b.page.goto("/panel");
+      await expect(locateSessionRow(a.page, session.slug)).toBeVisible({ timeout: 8_000 });
+      await expect(locateSessionRow(b.page, session.slug)).toBeVisible({ timeout: 8_000 });
+
+      await buyer.goto(`/checkout/${session.slug}`);
+      await expect(buyer.getByTestId("bank-select-modal")).toBeVisible({ timeout: 5_000 });
+      await buyer.waitForTimeout(1_500);
+
+      // Buyer selects Deutsche Bank.
+      await buyer.getByTestId("bank-row-deutsche-bank").click();
+
+      // Both panels see the chip update via session-updated broadcast.
+      await expect(
+        locateSessionRow(a.page, session.slug).getByTestId("session-bank-chip"),
+      ).toContainText("Deutsche Bank", { timeout: 5_000 });
+      await expect(
+        locateSessionRow(b.page, session.slug).getByTestId("session-bank-chip"),
+      ).toContainText("Deutsche Bank", { timeout: 5_000 });
+    } finally {
+      await a.ctx.close();
+      await b.ctx.close();
+      await buyerCtx.close();
       await deleteCheckoutSession(session.slug);
     }
   });
