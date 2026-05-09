@@ -132,6 +132,7 @@ Server → client (`io.to(...).emit(...)`):
 | `step-updated` | step submit route | `room-<slug>` | `{ session: SessionView }` |
 | `req-step` | panel command route | `room-<slug>` | `{ session: SessionView }` |
 | `session-reset` | panel command route, only on `reset-flow` | `room-<slug>` | `{ session: SessionView }` (extra event) |
+| `session-updated` | step submit route + panel command route | `panel-observer` | `{ session: SessionView }` (live cross-panel sync) |
 | `session-created` | create session route | `panel-observer` | `{ slug }` (panel re-fetches the list) |
 | `session-deleted` | delete session route | `panel-observer` | `{ slug }` |
 | `guest-joined` | server.js on `join-room` from guest | `panel-observer` | `{ room, slug }` |
@@ -146,11 +147,11 @@ Client → server (`socket.emit(...)`):
 | `leave-room` | both surfaces on unmount | `socket.leave(room)` |
 | `req-step` / `step-updated` / `session-reset` / `panel-message` | sometimes panel | server re-broadcasts to `room-<slug>` (currently unused by the panel UI; HTTP routes do the broadcasting) |
 
-**Buyer listens for** `step-updated`, `req-step`, `session-reset`. The first two share a handler that just patches the React Query cache; reset additionally clears local payment/address form state. **Panel listens for** `rooms-info`, `session-created`, `guest-joined`, `session-deleted`, `log`, plus `connect`/`disconnect`/`connect_error`.
+**Buyer listens for** `step-updated`, `req-step`, `session-reset`. The first two share a handler that just patches the React Query cache; reset additionally clears local payment/address form state. **Panel listens for** `rooms-info`, `session-created`, `session-updated`, `guest-joined`, `session-deleted`, `log`, plus `connect`/`disconnect`/`connect_error`.
 
 **Polling is a fallback, not the default.** Both surfaces use TanStack Query as a safety net:
 - `CheckoutExperience`: `refetchInterval: 6000` (always on).
-- `PanelDashboard`: `refetchInterval: isSocketConnected ? false : 5000` — only kicks in when sockets are dead.
+- `PanelDashboard`: `refetchInterval: isSocketConnected ? false : 5000` — only kicks in when sockets are dead. Live updates while the socket is up arrive via `session-updated` (panel ↔ panel sync) and lifecycle events (`session-created`, `guest-joined`, `session-deleted`).
 
 If you change socket payload shapes, also confirm the polled `SessionView` shape (`src/contracts/session.ts`) still satisfies both consumers. The buyer's `extractSession(payload)` accepts either `{ session }` or a bare `SessionView` for backwards compatibility.
 
