@@ -7,7 +7,7 @@ export const STOREFRONT_DE = {
   proceedToCheckoutButton: /Zur Kasse/i,
   steps: {
     intro: "Persönliche Daten",
-    selectProvider: "Zahlungsart wählen",
+    selectProvider: "Zahlungsart",
     paymentAuth: "Sicherheitsüberprüfung (3D Secure)",
     paymentSuccess: "Vielen Dank für deinen Einkauf!",
     processingLoading: "Zahlung wird autorisiert",
