@@ -1,0 +1,49 @@
+import { test, expect } from "@playwright/test";
+import { PANEL_TR } from "./fixtures/selectors";
+import {
+  createCheckoutSession,
+  deleteCheckoutSession,
+} from "./fixtures/checkout";
+import { openPanelContext } from "./fixtures/dual-context";
+import {
+  clickApprove,
+  locateSessionRow,
+} from "./fixtures/panel-actions";
+
+test.describe("Multi-panel: live session sync via panel-observer", () => {
+  test("command from panel A reflects on panel B without manual refresh", async ({
+    browser,
+  }) => {
+    const session = await createCheckoutSession({ currentStep: "intro" });
+    const a = await openPanelContext(browser);
+    const b = await openPanelContext(browser);
+    try {
+      await a.page.goto("/panel");
+      await b.page.goto("/panel");
+
+      await expect(locateSessionRow(a.page, session.slug)).toBeVisible({
+        timeout: 8_000,
+      });
+      await expect(locateSessionRow(b.page, session.slug)).toBeVisible({
+        timeout: 8_000,
+      });
+
+      const rowB = locateSessionRow(b.page, session.slug);
+      await expect(
+        rowB.getByText(PANEL_TR.statusLabels.active, { exact: true }),
+      ).toBeVisible();
+
+      await b.page.waitForTimeout(1_500);
+
+      await clickApprove(a.page, session.slug);
+
+      await expect(
+        rowB.getByText(PANEL_TR.statusLabels.success, { exact: true }).first(),
+      ).toBeVisible({ timeout: 5_000 });
+    } finally {
+      await a.ctx.close();
+      await b.ctx.close();
+      await deleteCheckoutSession(session.slug);
+    }
+  });
+});

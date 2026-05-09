@@ -1,11 +1,14 @@
-let ioInstance = null;
+// Use globalThis so the singleton survives across Next.js webpack module
+// boundaries. server.js sets it via native require; API routes read it via
+// webpack's require — both resolve to the same globalThis object.
+const _key = "__mediamarkt_io__";
 
 function setIO(io) {
-  ioInstance = io;
+  globalThis[_key] = io;
 }
 
 function getIO() {
-  return ioInstance;
+  return globalThis[_key] ?? null;
 }
 
 function buildRoomsSnapshot(io) {

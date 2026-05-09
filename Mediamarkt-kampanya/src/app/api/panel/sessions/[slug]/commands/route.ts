@@ -95,6 +95,7 @@ export async function POST(
     const sessionView = toSessionView(updatedSession);
     const io = getIO();
     io?.to(`room-${session.slug}`).emit("req-step", { session: sessionView });
+    io?.to("panel-observer").emit("session-updated", { session: sessionView });
 
     if (parsed.data.commandType === "reset-flow") {
       io?.to(`room-${session.slug}`).emit("session-reset", {

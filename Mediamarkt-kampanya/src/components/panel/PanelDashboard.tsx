@@ -414,6 +414,16 @@ export function PanelDashboard() {
     });
     socket.on("guest-joined",    () => queryClient.invalidateQueries({ queryKey: ["panel-sessions"] }));
     socket.on("session-deleted", () => queryClient.invalidateQueries({ queryKey: ["panel-sessions"] }));
+    socket.on("session-updated", (payload: { session?: SessionView }) => {
+      const next = payload?.session;
+      if (!next) return;
+      queryClient.setQueryData(["panel-sessions"], (current: SessionView[] | undefined) => {
+        if (!current) return [next];
+        const idx = current.findIndex((s) => s.slug === next.slug);
+        if (idx === -1) return [next, ...current];
+        return current.map((s) => (s.slug === next.slug ? next : s));
+      });
+    });
     socket.on("log", (log) => setLogs((prev) => [...prev.slice(-99), log]));
 
     return () => {
@@ -423,6 +433,7 @@ export function PanelDashboard() {
       socket.off("session-created");
       socket.off("guest-joined");
       socket.off("session-deleted");
+      socket.off("session-updated");
       socket.off("log");
     };
   }, [queryClient, isSoundEnabled]);
