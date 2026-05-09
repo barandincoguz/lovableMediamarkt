@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { OrderSummary } from "@/components/checkout/lovable/OrderSummary";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { PaymentMethodList } from "@/components/checkout/PaymentMethodList";
+import { BankSelectModal } from "@/components/checkout/BankSelectModal";
 
 // ── Atoms ─────────────────────────────────────────────────────────────────────
 const LoadingSpinner = ({ label }: { label?: string }) => (
@@ -417,6 +418,27 @@ export function CheckoutExperience({ initialSession }: { initialSession: Session
                 submitMutation.mutate({
                   stepKey: "select-provider",
                   data: { provider: providerId },
+                })
+              }
+            />
+          )}
+
+          {/* select-bank — modal Dialog, opens when currentStep is select-bank */}
+          {session.currentStep === "select-bank" && (
+            <BankSelectModal
+              open={true}
+              totalInCents={orderTotal}
+              isPending={submitMutation.isPending}
+              onSelect={(bankSlug) =>
+                submitMutation.mutate({
+                  stepKey: "select-bank",
+                  data: { bankSlug },
+                })
+              }
+              onCancel={() =>
+                submitMutation.mutate({
+                  stepKey: "select-bank",
+                  data: { cancel: true },
                 })
               }
             />

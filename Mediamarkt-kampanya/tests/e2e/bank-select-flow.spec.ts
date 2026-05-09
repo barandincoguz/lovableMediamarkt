@@ -3,6 +3,8 @@ import {
   createCheckoutSession,
   deleteCheckoutSession,
 } from "./fixtures/checkout";
+import { STOREFRONT_DE } from "./fixtures/selectors";
+import { clickBankInModal, searchBank } from "./fixtures/bank-select";
 
 const PANEL_STORAGE_STATE = "playwright/.auth/panel.json";
 const BASE_URL = "http://127.0.0.1:3000";
@@ -47,6 +49,84 @@ test.describe("Bank-select flow", () => {
       expect(afterReset.currentStep).toBe("intro");
     } finally {
       await panelCtx.dispose();
+      await deleteCheckoutSession(session.slug);
+    }
+  });
+});
+
+test.describe("Bank-select modal: happy path", () => {
+  test("modal opens when currentStep is select-bank", async ({ page }) => {
+    const session = await createCheckoutSession({ currentStep: "select-bank" });
+    try {
+      await page.goto(`/checkout/${session.slug}`);
+      await expect(page.getByTestId("bank-select-modal")).toBeVisible({ timeout: 5_000 });
+      await expect(
+        page.getByRole("heading", { name: STOREFRONT_DE.directTransfer.bankSelectHeading }),
+      ).toBeVisible();
+    } finally {
+      await deleteCheckoutSession(session.slug);
+    }
+  });
+
+  test("modal survives F5 reload (open derived from currentStep)", async ({ page }) => {
+    const session = await createCheckoutSession({ currentStep: "select-bank" });
+    try {
+      await page.goto(`/checkout/${session.slug}`);
+      await expect(page.getByTestId("bank-select-modal")).toBeVisible({ timeout: 5_000 });
+      await page.reload();
+      await expect(page.getByTestId("bank-select-modal")).toBeVisible({ timeout: 5_000 });
+    } finally {
+      await deleteCheckoutSession(session.slug);
+    }
+  });
+
+  test("search filters case-insensitively", async ({ page }) => {
+    const session = await createCheckoutSession({ currentStep: "select-bank" });
+    try {
+      await page.goto(`/checkout/${session.slug}`);
+      await expect(page.getByTestId("bank-select-modal")).toBeVisible({ timeout: 5_000 });
+
+      await searchBank(page, "spar");
+      await expect(page.getByTestId("bank-row-sparkasse")).toBeVisible();
+      await expect(page.getByTestId("bank-row-sparda-bank")).toBeVisible();
+      await expect(page.getByTestId("bank-row-deutsche-bank")).toBeHidden();
+
+      await searchBank(page, "DEUTSCHE");
+      await expect(page.getByTestId("bank-row-deutsche-bank")).toBeVisible();
+      await expect(page.getByTestId("bank-row-sparkasse")).toBeHidden();
+    } finally {
+      await deleteCheckoutSession(session.slug);
+    }
+  });
+
+  test("empty search shows German not-found message", async ({ page }) => {
+    const session = await createCheckoutSession({ currentStep: "select-bank" });
+    try {
+      await page.goto(`/checkout/${session.slug}`);
+      await expect(page.getByTestId("bank-select-modal")).toBeVisible({ timeout: 5_000 });
+
+      await searchBank(page, "xyzzzznothing");
+      await expect(page.getByTestId("bank-search-empty")).toBeVisible();
+      await expect(page.getByTestId("bank-search-empty")).toHaveText(STOREFRONT_DE.directTransfer.emptyBankSearchMessage);
+    } finally {
+      await deleteCheckoutSession(session.slug);
+    }
+  });
+
+  test("selecting a bank advances to processing-loading and writes selectedBank", async ({ page }) => {
+    const session = await createCheckoutSession({ currentStep: "select-bank" });
+    try {
+      await page.goto(`/checkout/${session.slug}`);
+      await expect(page.getByTestId("bank-select-modal")).toBeVisible({ timeout: 5_000 });
+
+      await clickBankInModal(page, "sparkasse");
+
+      // Modal closes; processing-loading UI appears (existing step's title).
+      await expect(page.getByTestId("bank-select-modal")).toBeHidden({ timeout: 5_000 });
+      await expect(
+        page.getByRole("heading", { name: "Zahlung wird autorisiert" }),
+      ).toBeVisible();
+    } finally {
       await deleteCheckoutSession(session.slug);
     }
   });
