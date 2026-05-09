@@ -251,7 +251,10 @@ function SessionRow({
               )}
             </div>
             <div className="flex items-center gap-1.5 flex-wrap">
-              <span className={`inline-flex items-center rounded-full px-2 py-px text-[10px] font-bold border ${statusStyle}`}>
+              <span
+                data-testid="session-status-chip"
+                className={`inline-flex items-center rounded-full px-2 py-px text-[10px] font-bold border ${statusStyle}`}
+              >
                 {STATUS_LABELS[session.status] ?? session.status}
               </span>
               <span className="inline-flex items-center rounded-full px-2 py-px text-[10px] bg-gray-100 text-gray-500 border border-gray-200">
