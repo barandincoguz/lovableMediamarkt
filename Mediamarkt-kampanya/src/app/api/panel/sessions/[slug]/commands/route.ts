@@ -48,11 +48,20 @@ export async function POST(
         ? (session.uiMeta as Record<string, unknown>)
         : {};
 
-    const uiMeta = {
-      ...currentUiMeta,
-      panelMessage: parsed.data.message || null,
-      lastPanelCommand: parsed.data.commandType,
-    };
+    // Reset-flow fully replaces uiMeta to clear selectedBank, lastPayload, and any
+    // other persisted keys — required UX consistency per design decision #18.
+    // Other commands preserve the existing convention (...currentUiMeta spread).
+    const uiMeta =
+      parsed.data.commandType === "reset-flow"
+        ? {
+            lastPanelCommand: "reset-flow" as const,
+            panelMessage: parsed.data.message ?? null,
+          }
+        : {
+            ...currentUiMeta,
+            panelMessage: parsed.data.message || null,
+            lastPanelCommand: parsed.data.commandType,
+          };
 
     const updatedSession = await prisma.checkoutSession.update({
       where: { id: session.id },
