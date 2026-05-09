@@ -7,7 +7,7 @@ import {
 import { openPanelContext } from "./fixtures/dual-context";
 import { locateSessionRow } from "./fixtures/panel-actions";
 
-test.describe("Step submit: live broadcast to panels (no buyer browser)", () => {
+test.describe("Step submit: session-updated broadcast to panel-observer (no buyer browser)", () => {
   test("intro submit by HTTP transitions panel row to Ödeme Yöntemi", async ({
     browser,
   }) => {
@@ -24,6 +24,8 @@ test.describe("Step submit: live broadcast to panels (no buyer browser)", () => 
       ).toBeVisible();
 
       // Let the panel-observer socket settle before submitting.
+      // TODO: replace with a join-room ack once the fixture exposes one — a
+      // bare timeout is the most likely flake source on slow CI runners.
       await panel.waitForTimeout(1_500);
 
       // Submit the intro step directly via HTTP — no buyer browser involved.
@@ -45,7 +47,7 @@ test.describe("Step submit: live broadcast to panels (no buyer browser)", () => 
           },
         },
       );
-      expect(res.ok()).toBe(true);
+      expect(res.status()).toBe(200);
 
       // Without the new emit, the panel keeps showing "Giriş" forever
       // (socket is connected → polling is off). With the new emit,
