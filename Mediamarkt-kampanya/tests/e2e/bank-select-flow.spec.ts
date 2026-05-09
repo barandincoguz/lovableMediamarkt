@@ -2,9 +2,10 @@ import { test, expect, request as playwrightRequest } from "@playwright/test";
 import {
   createCheckoutSession,
   deleteCheckoutSession,
+  setStep,
 } from "./fixtures/checkout";
 import { STOREFRONT_DE } from "./fixtures/selectors";
-import { clickBankInModal, searchBank } from "./fixtures/bank-select";
+import { clickBankInModal, searchBank, cancelBankModal } from "./fixtures/bank-select";
 
 const PANEL_STORAGE_STATE = "playwright/.auth/panel.json";
 const BASE_URL = "http://127.0.0.1:3000";
@@ -126,6 +127,44 @@ test.describe("Bank-select modal: happy path", () => {
       await expect(
         page.getByRole("heading", { name: "Zahlung wird autorisiert" }),
       ).toBeVisible();
+    } finally {
+      await deleteCheckoutSession(session.slug);
+    }
+  });
+});
+
+test.describe("Bank-select modal: cancel via X button", () => {
+  test("X button returns customer to select-provider and clears selectedBank", async ({
+    page,
+    request,
+  }) => {
+    // Seed a session that already has selectedBank set from a prior selection,
+    // so we can verify cancel clears it.
+    const session = await createCheckoutSession({ currentStep: "select-provider" });
+    try {
+      // Pre-write selectedBank by submitting a forward path, then resetting step.
+      await request.post(
+        `/api/checkout-sessions/${session.slug}/steps/select-bank/submit`,
+        { data: { rawInput: { bankSlug: "sparkasse" } } },
+      );
+      // Set step back to select-bank for the UI test.
+      await setStep(session.slug, "select-bank");
+
+      await page.goto(`/checkout/${session.slug}`);
+      await expect(page.getByTestId("bank-select-modal")).toBeVisible({ timeout: 5_000 });
+
+      await cancelBankModal(page);
+
+      // Modal closes, customer lands on select-provider.
+      await expect(page.getByTestId("bank-select-modal")).toBeHidden({ timeout: 5_000 });
+      await expect(page.getByTestId("provider-submit")).toBeVisible();
+
+      // Verify server-side: selectedBank is gone.
+      const fetchRes = await request.get(`/api/checkout-sessions/${session.slug}`);
+      expect(fetchRes.status()).toBe(200);
+      const sessionAfter = await fetchRes.json();
+      expect(sessionAfter.uiMeta).not.toHaveProperty("selectedBank");
+      expect(sessionAfter.currentStep).toBe("select-provider");
     } finally {
       await deleteCheckoutSession(session.slug);
     }
