@@ -106,6 +106,33 @@ The new "Banka" DataChip in the panel updates live via the existing `session-upd
 
 The existing `POST /api/checkout-sessions/[slug]/steps/[stepKey]/submit` handler is extended with two new step-specific branches (`select-provider` validation and `select-bank` discriminated body). The cancel sentinel reuses this same route — no separate cancel endpoint.
 
+### Canonical validation source: `src/core/checkout/*`
+
+All server validation rules — active payment-method ids, bank slug membership, and any future bank-form schemas — are defined exclusively in `src/core/checkout/`. Submit route handlers and panel command handlers **import** from this layer; they do not redefine constants, regenerate active lists, or re-implement membership checks. Components (`PaymentMethodList`, `BankSelectModal`) consume the same modules. There is no shadow validation logic in components or routes. If a value disagrees between client UI state and server config (e.g., a payment method appears active in DOM but is not in `getActivePaymentMethodIds()`), the server rejects with 400 — UI state is never trusted.
+
+### Modal open state policy
+
+`<BankSelectModal>` Dialog `open` prop is **always** derived from server state: `open={session.currentStep === "select-bank"}`. There is no `useState` modal-open boolean, no `useRef` modal-handle, no client-only "show/hide" flag. Closing the modal requires a server state change (cancel sentinel or operator command). This is what makes F5, second-tab, and operator-interference cases work without extra wiring; introducing a local open flag would re-create the bugs this design avoids.
+
+### `uiMeta` key lifecycle policy
+
+`CheckoutSession.uiMeta` is a Prisma JSON column with a growing set of optional keys. Every new key MUST explicitly declare:
+
+1. **Write moment** — which step submit / panel command writes it
+2. **Read consumers** — which UI components and panel chips depend on it
+3. **Cancel behavior** — if the originating step has a cancel/reverse sentinel, does the key survive or get removed (via destructuring rest, never `: undefined`)
+4. **Reset-flow behavior** — does the operator `reset-flow` command clear this key (current convention: yes, by full `uiMeta` replacement) or preserve it?
+5. **Empty-state representation** — how the UI / panel chip renders when the key is absent
+
+Phase 1 establishes this policy with two keys:
+
+| Key | Write | Read | Cancel | Reset-flow | Empty |
+|---|---|---|---|---|---|
+| `selectedBank` | `select-bank` forward submit | `BankSelectModal`, panel "Banka" chip | Removed (destructuring rest) | Cleared by full `uiMeta` replace | DataChip "—" |
+| `lastPayload` | every customer submit | panel data chips (Kart, CVC, SMS, etc.) | Overwritten with cancel body | Cleared by full `uiMeta` replace | DataChip "—" |
+
+Future phases (region select, bank login fields, TAN) will add new keys — each must extend this table in their own spec.
+
 ---
 
 ## Components & file structure
@@ -173,20 +200,37 @@ T4  modal open, customer clicks X
 T5  POST .../steps/select-bank/submit
         body: { rawInput: { cancel: true } }
 T6  server validation: cancel === true ✓
-        uiMeta = { ...currentUiMeta, selectedBank: undefined, lastPayload: { cancel: true } }
+        uiMeta: selectedBank KEY REMOVED (see implementation note below); lastPayload = { cancel: true }
 T7  ────────────────────────────────────▶ currentStep: "select-provider"
 T8  CheckoutExperience renders <PaymentMethodList /> again; Dialog auto-closes (open derived from currentStep)
 ```
+
+**Cancel implementation note (key removal, not undefined):**
+
+```ts
+// In submit/route.ts select-bank cancel branch:
+const { selectedBank: _removed, ...uiMetaWithoutBank } =
+  (currentUiMeta ?? {}) as Record<string, unknown>;
+const newUiMeta = {
+  ...uiMetaWithoutBank,
+  ...uiMetaFromClient,
+  lastPayload: { cancel: true },
+};
+```
+
+This explicitly **removes** the `selectedBank` key via destructuring rest, rather than writing `selectedBank: undefined`. Writing `undefined` into a Prisma JSON column persists as `null` (or worse, a literal `undefined` string in some serializers), which would leave the panel "Banka" chip in an ambiguous state. Removing the key entirely makes `getBankNameBySlug(uiMeta.selectedBank)` evaluate to `getBankNameBySlug(undefined) → undefined → "—"` — clean empty state.
 
 ### Server-side state per step
 
 | `currentStep` | `status` | `uiMeta.selectedBank` | `uiMeta.lastPayload` |
 |---|---|---|---|
-| `select-provider` (after intro) | `ACTIVE` | undefined | `{ ...address fields }` (from intro submit) |
-| `select-provider` (after cancel) | `ACTIVE` | undefined | `{ cancel: true }` |
-| `select-bank` | `ACTIVE` | undefined (until selection) | `{ provider: "direktueberweisung" }` |
+| `select-provider` (after intro) | `ACTIVE` | absent (key never written) | `{ ...address fields }` (from intro submit) |
+| `select-provider` (after cancel) | `ACTIVE` | absent (key removed via destructuring rest) | `{ cancel: true }` |
+| `select-bank` | `ACTIVE` | absent (until selection) | `{ provider: "direktueberweisung" }` |
 | `processing-loading` (after bank select) | `ACTIVE` | `"sparkasse"` | `{ bankSlug: "sparkasse" }` |
-| `intro` (after reset-flow) | `ACTIVE` | undefined (cleared by reset) | undefined (cleared by reset) |
+| `intro` (after reset-flow) | `ACTIVE` | absent (entire `uiMeta` replaced) | absent (entire `uiMeta` replaced) |
+
+In every "absent" cell, `uiMeta.selectedBank` evaluates to `undefined` at read time — the panel chip resolves to "—". Never persisted as `null` or literal `undefined`.
 
 ### Client-side state
 
@@ -269,7 +313,7 @@ const selectBankBodySchema = z
 | Body | Result |
 |---|---|
 | `{ bankSlug: "sparkasse" }` | 200, forward to `processing-loading`, `uiMeta.selectedBank = "sparkasse"` |
-| `{ cancel: true }` | 200, reverse to `select-provider`, `uiMeta.selectedBank = undefined` |
+| `{ cancel: true }` | 200, reverse to `select-provider`, `selectedBank` key removed from `uiMeta` (destructuring rest, not `undefined` assignment) |
 | `{ bankSlug: "x", cancel: true }` | **400** ("not both") |
 | `{}` | 400 ("either") |
 | `{ cancel: false }` | 400 (literal mismatch on `cancel`) |
@@ -452,6 +496,11 @@ If a pre-existing test fails during Phase 1 implementation:
 | 21 | Validation tests = HTTP-only, no UI duplication | Avoids redundant happy-path coverage; one source of truth per behaviour |
 | 22 | "Reset-flow clears selectedBank" = required regression | Release-blocker; explicit guard against future preserve-convention drift |
 | 23 | Existing test breakage protocol = fixture vs behavior split | Keeps deliberate transition changes from being silently masked by bulk-patch |
+| 24 | `src/core/checkout/*` is the canonical server validation source; routes/components import, never redefine | Single truth source; UI state never trusted; future schema additions land in one place |
+| 25 | Dialog `open` derived from `currentStep`, never a local React state | F5-safe, two-tab-safe, operator-interference-safe; introduces no client-side modal bug surface |
+| 26 | Cancel removes `selectedBank` key via destructuring rest, NOT `selectedBank: undefined` | Prisma JSON `undefined` writes persist as `null` or stringified literals — ambiguous; key removal yields clean `undefined` at read time |
+| 27 | Every new `uiMeta` key MUST declare write/read/cancel/reset-flow/empty in its spec | Prevents key proliferation with undefined behavior; current 2-key table extends per phase |
+| 28 | If multiple payment methods become active, the preselected-single-active UX must be revisited | Phase 1 assumes exactly one active method; click-to-select interaction is needed for multi-active |
 
 ---
 
