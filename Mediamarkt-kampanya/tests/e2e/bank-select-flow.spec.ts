@@ -116,13 +116,13 @@ test.describe("Bank-select modal: happy path", () => {
     }
   });
 
-  test("selecting a bank advances to processing-loading and writes selectedBank", async ({ page }) => {
+  test("selecting a non-region bank advances directly to processing-loading and writes selectedBank", async ({ page }) => {
     const session = await createCheckoutSession({ currentStep: "select-bank" });
     try {
       await page.goto(`/checkout/${session.slug}`);
       await expect(page.getByTestId("bank-select-modal")).toBeVisible({ timeout: 5_000 });
 
-      await clickBankInModal(page, "sparkasse");
+      await clickBankInModal(page, "postbank");
 
       // Modal closes; processing-loading UI appears (existing step's title).
       await expect(page.getByTestId("bank-select-modal")).toBeHidden({ timeout: 5_000 });

@@ -32,19 +32,19 @@ test.describe("Submit-route validation: select-provider", () => {
 });
 
 test.describe("Submit-route validation: select-bank", () => {
-  test("forward path: valid bankSlug advances to processing-loading and writes selectedBank", async ({
+  test("forward path: non-region bank (postbank) advances directly to processing-loading and writes selectedBank", async ({
     request,
   }) => {
     const session = await createCheckoutSession({ currentStep: "select-bank" });
     try {
       const res = await request.post(
         `/api/checkout-sessions/${session.slug}/steps/select-bank/submit`,
-        { data: { rawInput: { bankSlug: "sparkasse" } } },
+        { data: { rawInput: { bankSlug: "postbank" } } },
       );
       expect(res.status()).toBe(200);
       const body = await res.json();
       expect(body.currentStep).toBe("processing-loading");
-      expect(body.uiMeta?.selectedBank).toBe("sparkasse");
+      expect(body.uiMeta?.selectedBank).toBe("postbank");
     } finally {
       await deleteCheckoutSession(session.slug);
     }

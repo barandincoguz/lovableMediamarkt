@@ -24,6 +24,9 @@ export const STOREFRONT_DE = {
     closeModalLabel: "Schließen",
     submitToBankButton: "Weiter zur Bank",
     disabledMethodHint: "Aktuell nicht verfügbar",
+    regionSelectHeadingPattern: /^(Sparkasse|Volks and Raiffeisen)$/,
+    regionSearchPlaceholder: "Bank oder Filiale suchen",
+    backToBanksButton: "Zürück zu allen Banken",
   },
   errorBoundary: {
     headline: "Ein unerwarteter Fehler ist aufgetreten.",
@@ -72,6 +75,7 @@ export const PANEL_TR = {
     paymentRetry:        "Yeniden Dene",
     paymentSuccess:      "Başarılı",
     selectBank:          "Banka Seçimi",
+    selectBankRegion:    "Bölge Seçimi",
   },
   errorBoundary: {
     headline: "Beklenmeyen bir hata oluştu.",
