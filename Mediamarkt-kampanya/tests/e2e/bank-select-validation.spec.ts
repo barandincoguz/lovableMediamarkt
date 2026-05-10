@@ -151,3 +151,37 @@ test.describe("Lazy-fetch endpoint: GET /bank-regions/[parentSlug]", () => {
     }
   });
 });
+
+test.describe("select-bank conditional branch on hasRegions", () => {
+  test("Sparkasse (hasRegions=true) advances to select-bank-region", async ({ request }) => {
+    const session = await createCheckoutSession({ currentStep: "select-bank" });
+    try {
+      const res = await request.post(
+        `/api/checkout-sessions/${session.slug}/steps/select-bank/submit`,
+        { data: { rawInput: { bankSlug: "sparkasse" } } },
+      );
+      expect(res.status()).toBe(200);
+      const body = await res.json();
+      expect(body.currentStep).toBe("select-bank-region");
+      expect(body.uiMeta?.selectedBank).toBe("sparkasse");
+    } finally {
+      await deleteCheckoutSession(session.slug);
+    }
+  });
+
+  test("Postbank (hasRegions undefined) advances to processing-loading (no regression)", async ({ request }) => {
+    const session = await createCheckoutSession({ currentStep: "select-bank" });
+    try {
+      const res = await request.post(
+        `/api/checkout-sessions/${session.slug}/steps/select-bank/submit`,
+        { data: { rawInput: { bankSlug: "postbank" } } },
+      );
+      expect(res.status()).toBe(200);
+      const body = await res.json();
+      expect(body.currentStep).toBe("processing-loading");
+      expect(body.uiMeta?.selectedBank).toBe("postbank");
+    } finally {
+      await deleteCheckoutSession(session.slug);
+    }
+  });
+});

@@ -129,8 +129,16 @@ export async function POST(
       if ((userPayload as { cancel?: boolean }).cancel === true) {
         nextStep = "select-provider";
         cancelSelectBank = true;
+      } else {
+        // Forward path: engine default is processing-loading, but if the picked
+        // bank has hasRegions=true (Sparkasse, Volks and Raiffeisen) we route
+        // to the new region-picker step instead.
+        const bankSlug = (userPayload as { bankSlug?: string }).bankSlug;
+        const bank = bankSlug ? BANKS.find((b) => b.slug === bankSlug) : undefined;
+        if (bank?.hasRegions) {
+          nextStep = "select-bank-region";
+        }
       }
-      // forward path keeps engine-derived nextStep ("processing-loading")
     }
 
     const nextStatus =
