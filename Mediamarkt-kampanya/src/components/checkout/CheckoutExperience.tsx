@@ -22,6 +22,8 @@ import { OrderSummary } from "@/components/checkout/lovable/OrderSummary";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { PaymentMethodList } from "@/components/checkout/PaymentMethodList";
 import { BankSelectModal } from "@/components/checkout/BankSelectModal";
+import { RegionSelectModal } from "@/components/checkout/RegionSelectModal";
+import { BANKS } from "@/core/checkout/banks";
 
 // ── Atoms ─────────────────────────────────────────────────────────────────────
 const LoadingSpinner = ({ label }: { label?: string }) => (
@@ -37,7 +39,12 @@ const LoadingSpinner = ({ label }: { label?: string }) => (
 
 function getProgressStep(step: WorkflowStep): number {
   if (step === "intro") return 1;
-  if (step === "select-provider" || step === "select-bank" || step === "checkout-identity") return 2;
+  if (
+    step === "select-provider" ||
+    step === "select-bank" ||
+    step === "select-bank-region" ||
+    step === "checkout-identity"
+  ) return 2;
   if (step === "payment-success") return 4;
   return 3;
 }
@@ -443,6 +450,41 @@ export function CheckoutExperience({ initialSession }: { initialSession: Session
               }
             />
           )}
+
+          {/* select-bank-region — modal Dialog opens after picking a bank with hasRegions=true */}
+          {session.currentStep === "select-bank-region" &&
+            (() => {
+              const parentSlug = (session.uiMeta as { selectedBank?: string } | null)?.selectedBank;
+              const parent = parentSlug ? BANKS.find((b) => b.slug === parentSlug) : undefined;
+              if (!parent) return null;
+              return (
+                <RegionSelectModal
+                  open={true}
+                  parentBank={parent}
+                  sessionSlug={session.slug}
+                  totalInCents={orderTotal}
+                  isPending={submitMutation.isPending}
+                  onSelect={(regionSlug) =>
+                    submitMutation.mutate({
+                      stepKey: "select-bank-region",
+                      data: { regionSlug },
+                    })
+                  }
+                  onBack={() =>
+                    submitMutation.mutate({
+                      stepKey: "select-bank-region",
+                      data: { back: true },
+                    })
+                  }
+                  onCancel={() =>
+                    submitMutation.mutate({
+                      stepKey: "select-bank-region",
+                      data: { cancel: true },
+                    })
+                  }
+                />
+              );
+            })()}
 
           {/* checkout-identity */}
           {session.currentStep === "checkout-identity" && (
