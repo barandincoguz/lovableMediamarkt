@@ -382,6 +382,70 @@ test.describe("Submit-route validation: select-bank-region", () => {
   });
 });
 
+test.describe("Adversarial uiMeta on forward/default paths (Codex catch)", () => {
+  test("select-bank-region forward cannot poison selectedBank via client uiMeta", async ({ request }) => {
+    const session = await createCheckoutSession({ currentStep: "select-bank" });
+    try {
+      // Set up: bank picked legitimately.
+      await request.post(
+        `/api/checkout-sessions/${session.slug}/steps/select-bank/submit`,
+        { data: { rawInput: { bankSlug: "sparkasse" } } },
+      );
+      // Adversarial region forward with poisoned uiMeta.
+      const res = await request.post(
+        `/api/checkout-sessions/${session.slug}/steps/select-bank-region/submit`,
+        {
+          data: {
+            rawInput: { regionSlug: "berliner-sparkasse" },
+            uiMeta: { selectedBank: "__proto__" },
+          },
+        },
+      );
+      expect(res.status()).toBe(200);
+      const body = await res.json();
+      // selectedBank must remain the validated parent, not the poisoned value.
+      expect(body.uiMeta?.selectedBank).toBe("sparkasse");
+      expect(body.uiMeta?.selectedBankRegion).toBe("berliner-sparkasse");
+    } finally {
+      await deleteCheckoutSession(session.slug);
+    }
+  });
+
+  test("select-bank forward cannot smuggle selectedBankRegion via client uiMeta", async ({ request }) => {
+    const session = await createCheckoutSession({ currentStep: "select-bank" });
+    try {
+      const res = await request.post(
+        `/api/checkout-sessions/${session.slug}/steps/select-bank/submit`,
+        {
+          data: {
+            rawInput: { bankSlug: "postbank" },
+            uiMeta: { selectedBankRegion: "evil-region" },
+          },
+        },
+      );
+      expect(res.status()).toBe(200);
+      const body = await res.json();
+      expect(body.uiMeta?.selectedBank).toBe("postbank");
+      // selectedBankRegion must NOT be present — client cannot inject it on a non-region bank submit.
+      expect(body.uiMeta).not.toHaveProperty("selectedBankRegion");
+    } finally {
+      await deleteCheckoutSession(session.slug);
+    }
+  });
+
+  test("bank-regions endpoint rejects __proto__ with 404", async ({ request }) => {
+    const session = await createCheckoutSession({ currentStep: "select-bank" });
+    try {
+      const res = await request.get(
+        `/api/checkout-sessions/${session.slug}/bank-regions/__proto__`,
+      );
+      expect(res.status()).toBe(404);
+    } finally {
+      await deleteCheckoutSession(session.slug);
+    }
+  });
+});
+
 test.describe("Stale-submit 409 guard", () => {
   test("select-bank-region forward when session has moved to intro returns 409", async ({ request }) => {
     const session = await createCheckoutSession({ currentStep: "select-bank-region" });

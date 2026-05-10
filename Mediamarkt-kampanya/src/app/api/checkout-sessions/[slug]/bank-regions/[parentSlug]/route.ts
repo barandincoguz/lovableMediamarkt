@@ -11,8 +11,18 @@ interface RouteParams {
 }
 
 export async function GET(_request: Request, { params }: RouteParams) {
-  const regions: Region[] | undefined = BANK_REGIONS[params.parentSlug];
-  if (!regions) {
+  // Object.hasOwn defends against prototype lookup (e.g., __proto__, constructor)
+  // returning a non-undefined value via the prototype chain. Array.isArray
+  // confirms the value is the expected shape — defense against future bugs
+  // if BANK_REGIONS values change.
+  if (!Object.hasOwn(BANK_REGIONS, params.parentSlug)) {
+    return NextResponse.json(
+      { error: "Unknown parent bank" },
+      { status: 404 },
+    );
+  }
+  const regions = BANK_REGIONS[params.parentSlug];
+  if (!Array.isArray(regions)) {
     return NextResponse.json(
       { error: "Unknown parent bank" },
       { status: 404 },

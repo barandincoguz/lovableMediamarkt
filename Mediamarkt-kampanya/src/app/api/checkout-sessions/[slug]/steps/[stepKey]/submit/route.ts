@@ -14,6 +14,24 @@ import { logger } from "@/lib/logger";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+/**
+ * Strip server-owned uiMeta keys from any client-supplied uiMeta.
+ * The submit route is the canonical writer of selectedBank and
+ * selectedBankRegion — clients MUST NOT influence these via the
+ * optional uiMeta field. Defense-in-depth on top of the
+ * spread-first-strip-last pattern in cancel/back branches.
+ *
+ * Also defends against non-object inputs (arrays, primitives, null)
+ * which a malicious client could send to crash the spread.
+ */
+function sanitizeClientUiMeta(meta: unknown): Record<string, unknown> {
+  if (typeof meta !== "object" || meta === null || Array.isArray(meta)) {
+    return {};
+  }
+  const { selectedBank: _b, selectedBankRegion: _r, ...safe } = meta as Record<string, unknown>;
+  return safe;
+}
+
 const stepSubmitSchema = z.object({
   rawInput: z.record(z.unknown()).optional(),
   uiMeta: z.record(z.unknown()).optional(),
@@ -162,8 +180,10 @@ export async function POST(
             { status: 400 },
           );
         }
-        const regions = BANK_REGIONS[parentSlug] ?? [];
-        if (!regions.some((r) => r.slug === regionParsed.data.regionSlug)) {
+        const regions = Object.hasOwn(BANK_REGIONS, parentSlug)
+          ? BANK_REGIONS[parentSlug]
+          : undefined;
+        if (!Array.isArray(regions) || !regions.some((r) => r.slug === regionParsed.data.regionSlug)) {
           return NextResponse.json(
             { error: "Region does not belong to selected bank" },
             { status: 400 },
@@ -237,7 +257,7 @@ export async function POST(
     if (cancelSelectBank) {
       // Spread client uiMeta FIRST, then strip — prevents adversarial client from
       // reintroducing selectedBank via { uiMeta: { selectedBank: "..." } }.
-      const baseUiMeta = { ...currentUiMeta, ...parsed.data.uiMeta };
+      const baseUiMeta = { ...currentUiMeta, ...sanitizeClientUiMeta(parsed.data.uiMeta) };
       const { selectedBank: _removed, ...uiMetaWithoutBank } = baseUiMeta;
       nextUiMeta = {
         ...uiMetaWithoutBank,
@@ -247,7 +267,7 @@ export async function POST(
       // Cancel from region picker — remove BOTH selectedBank and selectedBankRegion.
       // Spread client uiMeta FIRST, then strip — prevents adversarial client from
       // reintroducing the keys via { uiMeta: { selectedBank: "..." } }.
-      const baseUiMeta = { ...currentUiMeta, ...parsed.data.uiMeta };
+      const baseUiMeta = { ...currentUiMeta, ...sanitizeClientUiMeta(parsed.data.uiMeta) };
       const {
         selectedBank: _bRemoved,
         selectedBankRegion: _rRemoved,
@@ -260,7 +280,7 @@ export async function POST(
     } else if (regionBack) {
       // Back from region picker — remove ONLY selectedBankRegion, keep selectedBank.
       // Spread client uiMeta FIRST, then strip — prevents adversarial reintroduction.
-      const baseUiMeta = { ...currentUiMeta, ...parsed.data.uiMeta };
+      const baseUiMeta = { ...currentUiMeta, ...sanitizeClientUiMeta(parsed.data.uiMeta) };
       const { selectedBankRegion: _rRemoved, ...uiMetaWithoutRegion } = baseUiMeta;
       nextUiMeta = {
         ...uiMetaWithoutRegion,
@@ -271,7 +291,7 @@ export async function POST(
       const regionSlug = (userPayload as { regionSlug: string }).regionSlug;
       nextUiMeta = {
         ...currentUiMeta,
-        ...parsed.data.uiMeta,
+        ...sanitizeClientUiMeta(parsed.data.uiMeta),
         selectedBankRegion: regionSlug,
         lastPayload: userPayload,
       };
@@ -280,7 +300,7 @@ export async function POST(
       const bankSlug = (userPayload as { bankSlug: string }).bankSlug;
       nextUiMeta = {
         ...currentUiMeta,
-        ...parsed.data.uiMeta,
+        ...sanitizeClientUiMeta(parsed.data.uiMeta),
         selectedBank: bankSlug,
         lastPayload: userPayload,
       };
@@ -288,7 +308,7 @@ export async function POST(
       // Default behavior for all other steps (intro, payment-auth, etc.)
       nextUiMeta = {
         ...currentUiMeta,
-        ...parsed.data.uiMeta,
+        ...sanitizeClientUiMeta(parsed.data.uiMeta),
         lastPayload: userPayload,
       };
     }
