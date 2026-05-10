@@ -4,6 +4,7 @@ const submitTransitions: Partial<Record<WorkflowStep, WorkflowStep>> = {
   intro: "select-provider",
   "select-provider": "select-bank",
   "select-bank": "processing-loading",
+  "select-bank-region": "processing-loading",
   "checkout-identity": "payment-auth",
   "payment-auth": "processing-loading",
   "processing-loading": "processing-wait"
