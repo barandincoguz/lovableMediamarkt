@@ -6,6 +6,7 @@ import { getNextStepForSubmission } from "@/core/workflow/engine";
 import { toSessionView } from "@/core/workflow/session-view";
 import { getActivePaymentMethodIds } from "@/core/checkout/payment-methods";
 import { BANKS } from "@/core/checkout/banks";
+import { BANK_REGIONS } from "@/core/checkout/bank-regions";
 import { prisma } from "@/lib/prisma";
 import { getIO } from "@/lib/socket-server";
 import { logger } from "@/lib/logger";
@@ -51,6 +52,27 @@ const selectBankBodySchema = z
         code: "custom",
         path: ["bankSlug"],
         message: "Unknown bank",
+      });
+    }
+  });
+
+const selectBankRegionBodySchema = z
+  .object({
+    regionSlug: z.string().optional(),
+    back: z.literal(true).optional(),
+    cancel: z.literal(true).optional(),
+  })
+  .superRefine((data, ctx) => {
+    const flags = [
+      data.regionSlug !== undefined,
+      data.back === true,
+      data.cancel === true,
+    ];
+    const count = flags.filter(Boolean).length;
+    if (count !== 1) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Provide exactly one of regionSlug, back, or cancel",
       });
     }
   });
@@ -108,6 +130,34 @@ export async function POST(
       }
     }
 
+    // NEW: select-bank-region validation (3-way discriminated body + membership check)
+    if (params.stepKey === "select-bank-region") {
+      const regionParsed = selectBankRegionBodySchema.safeParse(userPayload);
+      if (!regionParsed.success) {
+        return NextResponse.json(
+          { error: "Invalid select-bank-region payload", details: regionParsed.error.flatten() },
+          { status: 400 },
+        );
+      }
+      // Membership check — needs session for parent slug.
+      if (regionParsed.data.regionSlug !== undefined) {
+        const parentSlug = (session.uiMeta as { selectedBank?: string } | null)?.selectedBank;
+        if (!parentSlug) {
+          return NextResponse.json(
+            { error: "No parent bank selected" },
+            { status: 400 },
+          );
+        }
+        const regions = BANK_REGIONS[parentSlug] ?? [];
+        if (!regions.some((r) => r.slug === regionParsed.data.regionSlug)) {
+          return NextResponse.json(
+            { error: "Region does not belong to selected bank" },
+            { status: 400 },
+          );
+        }
+      }
+    }
+
     // When the intro step is submitted, validate and persist the address
     let customerSnapshotData: Record<string, unknown> | undefined;
     if (params.stepKey === "intro") {
@@ -123,6 +173,9 @@ export async function POST(
 
     let nextStep: WorkflowStep = getNextStepForSubmission(params.stepKey);
     let cancelSelectBank = false;
+    let regionForward = false;
+    let regionBack = false;
+    let regionCancel = false;
 
     if (params.stepKey === "select-bank") {
       // selectBankBodySchema already validated above
@@ -138,6 +191,20 @@ export async function POST(
         if (bank?.hasRegions) {
           nextStep = "select-bank-region";
         }
+      }
+    }
+
+    if (params.stepKey === "select-bank-region") {
+      // selectBankRegionBodySchema already validated above
+      if ((userPayload as { cancel?: boolean }).cancel === true) {
+        nextStep = "select-provider";
+        regionCancel = true;
+      } else if ((userPayload as { back?: boolean }).back === true) {
+        nextStep = "select-bank";
+        regionBack = true;
+      } else {
+        nextStep = "processing-loading";
+        regionForward = true;
       }
     }
 
@@ -159,6 +226,35 @@ export async function POST(
       nextUiMeta = {
         ...uiMetaWithoutBank,
         ...parsed.data.uiMeta,
+        lastPayload: userPayload,
+      };
+    } else if (regionCancel) {
+      // Cancel from region picker — remove BOTH selectedBank and selectedBankRegion.
+      const {
+        selectedBank: _bRemoved,
+        selectedBankRegion: _rRemoved,
+        ...uiMetaWithoutBoth
+      } = currentUiMeta;
+      nextUiMeta = {
+        ...uiMetaWithoutBoth,
+        ...parsed.data.uiMeta,
+        lastPayload: userPayload,
+      };
+    } else if (regionBack) {
+      // Back from region picker — remove ONLY selectedBankRegion, keep selectedBank.
+      const { selectedBankRegion: _rRemoved, ...uiMetaWithoutRegion } = currentUiMeta;
+      nextUiMeta = {
+        ...uiMetaWithoutRegion,
+        ...parsed.data.uiMeta,
+        lastPayload: userPayload,
+      };
+    } else if (regionForward) {
+      // Forward in region picker — write selectedBankRegion.
+      const regionSlug = (userPayload as { regionSlug: string }).regionSlug;
+      nextUiMeta = {
+        ...currentUiMeta,
+        ...parsed.data.uiMeta,
+        selectedBankRegion: regionSlug,
         lastPayload: userPayload,
       };
     } else if (params.stepKey === "select-bank") {

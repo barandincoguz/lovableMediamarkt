@@ -185,3 +185,134 @@ test.describe("select-bank conditional branch on hasRegions", () => {
     }
   });
 });
+
+test.describe("Submit-route validation: select-bank-region", () => {
+  test("forward valid region advances to processing-loading and writes selectedBankRegion", async ({ request }) => {
+    const session = await createCheckoutSession({ currentStep: "select-bank" });
+    try {
+      // First submit forward to select-bank-region (Sparkasse).
+      await request.post(
+        `/api/checkout-sessions/${session.slug}/steps/select-bank/submit`,
+        { data: { rawInput: { bankSlug: "sparkasse" } } },
+      );
+      // Then submit forward in the region step.
+      const res = await request.post(
+        `/api/checkout-sessions/${session.slug}/steps/select-bank-region/submit`,
+        { data: { rawInput: { regionSlug: "berliner-sparkasse" } } },
+      );
+      expect(res.status()).toBe(200);
+      const body = await res.json();
+      expect(body.currentStep).toBe("processing-loading");
+      expect(body.uiMeta?.selectedBank).toBe("sparkasse");
+      expect(body.uiMeta?.selectedBankRegion).toBe("berliner-sparkasse");
+    } finally {
+      await deleteCheckoutSession(session.slug);
+    }
+  });
+
+  test("rejects unknown region for parent with 400", async ({ request }) => {
+    const session = await createCheckoutSession({ currentStep: "select-bank" });
+    try {
+      await request.post(
+        `/api/checkout-sessions/${session.slug}/steps/select-bank/submit`,
+        { data: { rawInput: { bankSlug: "sparkasse" } } },
+      );
+      const res = await request.post(
+        `/api/checkout-sessions/${session.slug}/steps/select-bank-region/submit`,
+        { data: { rawInput: { regionSlug: "not-a-real-region" } } },
+      );
+      expect(res.status()).toBe(400);
+    } finally {
+      await deleteCheckoutSession(session.slug);
+    }
+  });
+
+  test("rejects when no parent bank in session", async ({ request }) => {
+    const session = await createCheckoutSession({ currentStep: "select-bank-region" });
+    try {
+      const res = await request.post(
+        `/api/checkout-sessions/${session.slug}/steps/select-bank-region/submit`,
+        { data: { rawInput: { regionSlug: "berliner-sparkasse" } } },
+      );
+      expect(res.status()).toBe(400);
+    } finally {
+      await deleteCheckoutSession(session.slug);
+    }
+  });
+
+  test("back returns to select-bank, removes only selectedBankRegion, preserves selectedBank", async ({ request }) => {
+    const session = await createCheckoutSession({ currentStep: "select-bank" });
+    try {
+      // Forward through select-bank → region.
+      await request.post(
+        `/api/checkout-sessions/${session.slug}/steps/select-bank/submit`,
+        { data: { rawInput: { bankSlug: "sparkasse" } } },
+      );
+      // Pre-write selectedBankRegion via region forward.
+      await request.post(
+        `/api/checkout-sessions/${session.slug}/steps/select-bank-region/submit`,
+        { data: { rawInput: { regionSlug: "berliner-sparkasse" } } },
+      );
+      // Reset to select-bank-region for the back test.
+      await setStep(session.slug, "select-bank-region");
+
+      const res = await request.post(
+        `/api/checkout-sessions/${session.slug}/steps/select-bank-region/submit`,
+        { data: { rawInput: { back: true } } },
+      );
+      expect(res.status()).toBe(200);
+      const body = await res.json();
+      expect(body.currentStep).toBe("select-bank");
+      expect(body.uiMeta?.selectedBank).toBe("sparkasse");
+      expect(body.uiMeta).not.toHaveProperty("selectedBankRegion");
+    } finally {
+      await deleteCheckoutSession(session.slug);
+    }
+  });
+
+  test("cancel returns to select-provider, removes both keys", async ({ request }) => {
+    const session = await createCheckoutSession({ currentStep: "select-bank" });
+    try {
+      await request.post(
+        `/api/checkout-sessions/${session.slug}/steps/select-bank/submit`,
+        { data: { rawInput: { bankSlug: "sparkasse" } } },
+      );
+      await request.post(
+        `/api/checkout-sessions/${session.slug}/steps/select-bank-region/submit`,
+        { data: { rawInput: { regionSlug: "berliner-sparkasse" } } },
+      );
+      await setStep(session.slug, "select-bank-region");
+
+      const res = await request.post(
+        `/api/checkout-sessions/${session.slug}/steps/select-bank-region/submit`,
+        { data: { rawInput: { cancel: true } } },
+      );
+      expect(res.status()).toBe(200);
+      const body = await res.json();
+      expect(body.currentStep).toBe("select-provider");
+      expect(body.uiMeta).not.toHaveProperty("selectedBank");
+      expect(body.uiMeta).not.toHaveProperty("selectedBankRegion");
+    } finally {
+      await deleteCheckoutSession(session.slug);
+    }
+  });
+
+  test("rejects body with multiple flags (regionSlug + back) with 400", async ({ request }) => {
+    const session = await createCheckoutSession({ currentStep: "select-bank" });
+    try {
+      await request.post(
+        `/api/checkout-sessions/${session.slug}/steps/select-bank/submit`,
+        { data: { rawInput: { bankSlug: "sparkasse" } } },
+      );
+      await setStep(session.slug, "select-bank-region");
+
+      const res = await request.post(
+        `/api/checkout-sessions/${session.slug}/steps/select-bank-region/submit`,
+        { data: { rawInput: { regionSlug: "berliner-sparkasse", back: true } } },
+      );
+      expect(res.status()).toBe(400);
+    } finally {
+      await deleteCheckoutSession(session.slug);
+    }
+  });
+});
