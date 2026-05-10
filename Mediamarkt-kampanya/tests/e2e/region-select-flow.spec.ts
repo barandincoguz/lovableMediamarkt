@@ -1,6 +1,8 @@
 import { test, expect } from "@playwright/test";
 import { createCheckoutSession, deleteCheckoutSession, setStep } from "./fixtures/checkout";
 import { clickRegionInModal, backToBanks, searchRegion } from "./fixtures/bank-regions";
+import { openPanelContext, openBuyerContext } from "./fixtures/dual-context";
+import { locateSessionRow } from "./fixtures/panel-actions";
 
 test.describe("Region-select flow", () => {
   test("Sparkasse click in bank modal → region modal opens with parent name visible", async ({ page }) => {
@@ -98,6 +100,42 @@ test.describe("Region-select flow", () => {
       expect(sessionAfter.uiMeta).not.toHaveProperty("selectedBank");
       expect(sessionAfter.uiMeta).not.toHaveProperty("selectedBankRegion");
     } finally {
+      await deleteCheckoutSession(session.slug);
+    }
+  });
+});
+
+test.describe("Region-select panel sync", () => {
+  test("after region selection, panel chip shows parent → region", async ({ browser }) => {
+    const session = await createCheckoutSession({ currentStep: "select-bank" });
+    const { ctx: panelCtx, page: panel } = await openPanelContext(browser);
+    const { ctx: buyerCtx, page: buyer } = await openBuyerContext(browser);
+    try {
+      await panel.goto("/panel");
+      await expect(locateSessionRow(panel, session.slug)).toBeVisible({ timeout: 8_000 });
+
+      await buyer.goto(`/checkout/${session.slug}`);
+      await expect(buyer.getByTestId("bank-select-modal")).toBeVisible({ timeout: 5_000 });
+      await buyer.waitForTimeout(1_500); // socket transport settle
+
+      // Buyer picks Sparkasse → region modal opens.
+      await buyer.getByTestId("bank-row-sparkasse").click();
+      await expect(buyer.getByTestId("region-select-modal")).toBeVisible({ timeout: 5_000 });
+
+      // Panel chip mid-flow: shows just "Sparkasse"
+      const chip = locateSessionRow(panel, session.slug).getByTestId("session-bank-chip");
+      await expect(chip).toContainText("Sparkasse", { timeout: 5_000 });
+
+      // Buyer picks Berliner Sparkasse.
+      await expect(buyer.getByTestId("region-row-skeleton").first()).toBeHidden({ timeout: 5_000 });
+      await buyer.getByTestId("region-row-berliner-sparkasse").click();
+
+      // Panel chip resolves to composite.
+      await expect(chip).toContainText("Sparkasse", { timeout: 5_000 });
+      await expect(chip).toContainText("Berliner Sparkasse", { timeout: 5_000 });
+    } finally {
+      await panelCtx.close();
+      await buyerCtx.close();
       await deleteCheckoutSession(session.slug);
     }
   });

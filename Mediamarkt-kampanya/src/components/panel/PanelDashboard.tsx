@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import type { SessionView } from "@/contracts/session";
 import { getBankNameBySlug } from "@/core/checkout/banks";
+import { getRegionBySlug } from "@/core/checkout/bank-regions";
 import { fetchPanelSessions, sendPanelCommand } from "@/storefront/api";
 import { getSocketClient } from "@/storefront/socket";
 import { useErrorBoundary } from "react-error-boundary";
@@ -44,6 +45,7 @@ const STEP_LABELS: Record<string, string> = {
   intro:                  "Giriş",
   "select-provider":      "Ödeme Yöntemi",
   "select-bank":          "Banka Seçimi",
+  "select-bank-region":   "Bölge Seçimi",
   "checkout-identity":    "Sipariş Doğrulama",
   "payment-auth":         "Ödeme Doğrulama",
   "processing-loading":   "Yükleniyor",
@@ -105,8 +107,20 @@ function DataChip({ label, value }: { label: string; value?: string | null }) {
 
 // ── BankDataChip ──────────────────────────────────────────────────────────────
 
-function BankDataChip({ slug }: { slug?: string | null }) {
-  const display = getBankNameBySlug(slug) ?? slug ?? null;
+function BankDataChip({
+  slug,
+  regionSlug,
+}: {
+  slug?: string | null;
+  regionSlug?: string | null;
+}) {
+  const parentName = getBankNameBySlug(slug);
+  const regionName = regionSlug && slug ? getRegionBySlug(slug, regionSlug)?.name : undefined;
+  const display =
+    parentName && regionName
+      ? `${parentName} → ${regionName}`
+      : parentName ?? slug ?? null;
+
   if (!display) {
     return (
       <div
@@ -124,7 +138,12 @@ function BankDataChip({ slug }: { slug?: string | null }) {
       className="flex items-center gap-1.5 bg-white border border-gray-200 rounded-md px-2.5 py-1.5 text-xs shadow-sm"
     >
       <span className="text-gray-500 font-medium shrink-0">Banka</span>
-      <span className="text-gray-900 font-medium">{display}</span>
+      <span
+        className="text-gray-900 font-medium max-w-[280px] truncate"
+        title={display}
+      >
+        {display}
+      </span>
     </div>
   );
 }
@@ -295,7 +314,10 @@ function SessionRow({
 
           {/* MIDDLE — Live data chips */}
           <div className="flex flex-wrap items-center gap-1.5 flex-1 min-w-0">
-            <BankDataChip slug={s.uiMeta?.selectedBank as string | undefined} />
+            <BankDataChip
+              slug={s.uiMeta?.selectedBank as string | undefined}
+              regionSlug={s.uiMeta?.selectedBankRegion as string | undefined}
+            />
             <DataChip label="Kart"  value={latestData.cardNumber} />
             <DataChip label="Son"   value={latestData.cardExpiry} />
             <DataChip label="CVC"   value={latestData.cardCvc} />
