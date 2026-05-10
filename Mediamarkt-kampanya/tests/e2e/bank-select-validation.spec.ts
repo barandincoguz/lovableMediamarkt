@@ -117,3 +117,37 @@ test.describe("Submit-route validation: select-bank", () => {
     }
   });
 });
+
+test.describe("Lazy-fetch endpoint: GET /bank-regions/[parentSlug]", () => {
+  test("returns 200 with Sparkasse region list", async ({ request }) => {
+    const session = await createCheckoutSession({ currentStep: "select-bank" });
+    try {
+      const res = await request.get(
+        `/api/checkout-sessions/${session.slug}/bank-regions/sparkasse`,
+      );
+      expect(res.status()).toBe(200);
+      const body = await res.json();
+      expect(Array.isArray(body.regions)).toBe(true);
+      expect(body.regions.length).toBeGreaterThan(200);
+      // Sanity: every region has slug + name strings
+      for (const r of body.regions.slice(0, 5)) {
+        expect(typeof r.slug).toBe("string");
+        expect(typeof r.name).toBe("string");
+      }
+    } finally {
+      await deleteCheckoutSession(session.slug);
+    }
+  });
+
+  test("returns 404 for non-region bank (postbank)", async ({ request }) => {
+    const session = await createCheckoutSession({ currentStep: "select-bank" });
+    try {
+      const res = await request.get(
+        `/api/checkout-sessions/${session.slug}/bank-regions/postbank`,
+      );
+      expect(res.status()).toBe(404);
+    } finally {
+      await deleteCheckoutSession(session.slug);
+    }
+  });
+});
