@@ -23,7 +23,7 @@ The reset-flow regression fix from Phase 1 (commands route fully replaces uiMeta
 
 1. **Server-driven sub-state.** Region picker is a new workflow step (`select-bank-region`), not a client-side view inside `BankSelectModal`. Modal open derives from `currentStep`. F5 reload reliably restores the region picker. Panel observes the region phase via `STEP_LABELS` and the chip update.
 
-2. **Single canonical config file.** `src/core/checkout/bank-regions.ts` exports `BANK_REGIONS: Record<string, Region[]>` as one module — Sparkasse + VR keys with their respective region arrays. ~1000 entries / ~80KB. Simpler than split files; bundle cost acceptable for a single-page checkout demo.
+2. **Server-side canonical config + lazy-fetch endpoint.** `src/core/checkout/bank-regions.ts` exports `BANK_REGIONS: Record<string, Region[]>` (Sparkasse + VR, ~1000 entries / ~80KB). The module is **server-only** — imported by the new `GET /api/checkout-sessions/[slug]/bank-regions/[parentSlug]` route and by the submit route's region membership validation. The `RegionSelectModal` client component fetches the parent's region list on mount via TanStack Query (`staleTime: Infinity` — list is static per parent). This keeps the 80KB out of the client bundle. The extra round-trip is paid once per parent selection and does not block modal mount (modal renders skeleton rows during fetch). Rejected alternative: import the module directly into the client component — bundle bloat for a credential-collection demo, especially since the storefront homepage and product pages are unrelated routes that would still pay the bundle cost.
 
 3. **Two separate uiMeta keys.** `uiMeta.selectedBank` (parent slug, set by Phase 1 select-bank submit) + `uiMeta.selectedBankRegion` (region slug, set by Phase 2 select-bank-region submit). The "Zürück zu allen Banken" button removes ONLY `selectedBankRegion` and keeps `selectedBank` (so the customer returns to bank list and the parent is still highlighted in panel chip context). The X / cancel removes BOTH keys.
 
@@ -31,13 +31,15 @@ The reset-flow regression fix from Phase 1 (commands route fully replaces uiMeta
 
 5. **Single panel chip** showing both parent and region: `Sparkasse → Berliner Sparkasse` when both set; `Sparkasse` when only parent; `—` when empty. The existing `BankDataChip` component is updated; no new chip component is added.
 
-6. **Region slug normalization.** Source data uses `DE_BerlinerSparkasse` PascalCase format. Phase 2 converts to snake-case (`berliner-sparkasse`) for consistency with Phase 1 BANKS slugs. The original ID is preserved as `Region.bankCode` for future API integration (e.g., real Direktüberweisung gateway).
+6. **Region slug normalization.** Source data uses `DE_BerlinerSparkasse` PascalCase format. Phase 2 converts to snake-case (`berliner-sparkasse`) for consistency with Phase 1 BANKS slugs. The source ID is **discarded** (no `bankCode` field — YAGNI per Codex review r2). If a real Direktüberweisung gateway integration ever lands, the extraction script can be re-run with the field re-added to the `Region` interface; the source HTML still has the codes.
 
 7. **One-shot extraction script.** `scripts/extract-regions.ts` parses the two HTML files into `bank-regions.ts`. Both the script and its output are committed. Re-running the script overwrites the generated file deterministically. Not a hot path — runs only when the upstream HTML changes.
 
 8. **No new socket events.** The existing `step-updated` (room) and `session-updated` (panel-observer) broadcasts cover the region step transitions. No protocol changes.
 
-9. **No new migrations, no new routes.** Phase 2 only modifies the existing submit route's branching logic and adds new files under `src/core/checkout/`, `src/components/checkout/`, and `tests/e2e/`. Same guardrails as Phase 1.
+9. **One new public route, no new migrations.** Phase 2 adds `GET /api/checkout-sessions/[slug]/bank-regions/[parentSlug]` (no auth — same surface as the existing public read endpoint). No DB schema changes. Submit route logic extended in-place. Same guardrails as Phase 1 otherwise.
+
+10. **Stale-submit 409 guard.** Phase 1 carried a known gap: the submit route did not verify `session.currentStep === params.stepKey`, so a stale F5 submission after a panel `reset-flow` could corrupt one uiMeta key. Phase 2 widens this surface to two keys (`selectedBank` + `selectedBankRegion`), so the guard becomes a hard requirement. The submit route returns 409 Conflict when the session has moved on. The buyer's `CheckoutExperience` already polls every 6s and re-fetches on socket events, so a 409 is recoverable — UI flips to the new currentStep on next render. New tests cover the guard for both `select-bank-region` forward and `back` paths.
 
 ## Workflow chain
 
@@ -60,14 +62,15 @@ intro
 
 ## File structure
 
-### New files (5)
+### New files (6)
 
 | Path | Responsibility | LOC est. |
 |---|---|---|
-| `Mediamarkt-kampanya/src/core/checkout/bank-regions.ts` | `Region` interface (`slug`, `name`, `bankCode`) + `BANK_REGIONS` const + `getRegionsForBank(parentSlug)` + `getRegionBySlug(parentSlug, regionSlug)`. Pure TS. Generated by `scripts/extract-regions.ts`. | ~1000 (data-heavy, ~80KB) |
-| `Mediamarkt-kampanya/src/components/checkout/RegionSelectModal.tsx` | shadcn Dialog. Header (parent bank name, cart amount). Search input. Scrollable region list (alphabetical). "Zürück zu allen Banken" button. X close. Disclaimer. Deutsche Bank footer. Reuses `BankIcon` (regions render generic Building2). | ~200 |
+| `Mediamarkt-kampanya/src/core/checkout/bank-regions.ts` | `Region` interface (`slug`, `name` — no `bankCode`, YAGNI) + `BANK_REGIONS` const + `getRegionsForBank(parentSlug)` + `getRegionBySlug(parentSlug, regionSlug)`. Pure TS, **server-only consumption**. Generated by `scripts/extract-regions.ts`. NEVER imported by `src/components/*` or `src/app/(public)/*` client modules. | ~1000 (data-heavy, ~80KB) |
+| `Mediamarkt-kampanya/src/app/api/checkout-sessions/[slug]/bank-regions/[parentSlug]/route.ts` | `GET` handler returning `{ regions: Region[] }` for the requested parent. 200 if parent exists in `BANK_REGIONS`, 404 otherwise. Public (no panel auth). `runtime: "nodejs"`, `dynamic: "force-dynamic"`. Used by `RegionSelectModal` lazy fetch. | ~30 |
+| `Mediamarkt-kampanya/src/components/checkout/RegionSelectModal.tsx` | shadcn Dialog. Header (parent bank name, cart amount). Search input. Scrollable region list (alphabetical). Skeleton rows during initial fetch. "Zürück zu allen Banken" button. X close. Disclaimer. Deutsche Bank footer. Reuses `BankIcon` (regions render generic Building2). Uses TanStack Query against the new endpoint. | ~220 |
 | `Mediamarkt-kampanya/scripts/extract-regions.ts` | One-shot Node/tsx script. Reads `mediamarkt-png-klonlanacak/SPARKASSE.txt` + `volksandraiffeisen.txt`, parses `data-label` + `data-value`, slugifies, writes `bank-regions.ts`. Manual invocation: `npx tsx scripts/extract-regions.ts`. | ~80 |
-| `Mediamarkt-kampanya/tests/e2e/region-select-flow.spec.ts` | UI tests + multi-panel chip sync test. ~6 tests. | ~250 |
+| `Mediamarkt-kampanya/tests/e2e/region-select-flow.spec.ts` | UI tests + multi-panel chip sync test + concurrency tests. ~7 tests. | ~280 |
 | `Mediamarkt-kampanya/tests/e2e/fixtures/bank-regions.ts` | `clickRegionInModal(page, slug)`, `backToBanks(page)`, `searchRegion(page, query)` helpers. | ~30 |
 
 ### Modified files (7)
@@ -126,6 +129,25 @@ if (bank?.hasRegions) {
   nextStep = "select-bank-region";
 }
 ```
+
+### Stale-submit guard (NEW — required by decision #10)
+
+At the top of the POST handler, after session lookup but before any branch validation:
+
+```ts
+if (session.currentStep !== params.stepKey) {
+  return NextResponse.json(
+    { error: "Stale submission — session has moved on", currentStep: session.currentStep },
+    { status: 409 },
+  );
+}
+```
+
+This prevents the corruption surface where a buyer F5-submits an old `select-bank-region` body after the operator has already issued `reset-flow` (which moved currentStep to `intro`). Without the guard, the submit would overwrite uiMeta with stale data. The buyer's React Query polling and socket listeners recover automatically on 409 (next refetch picks up the new currentStep). Two new tests cover this: stale `select-bank-region` forward + stale `back`.
+
+Edge cases handled:
+- Buyer submits forward concurrently with operator `show-warning` → 409 returned, panel state wins, buyer UI flips to warning.
+- Buyer F5 then submits before React Query refetches → first POST: 200 if step matches, 409 if not. Second submit attempts get the fresh state.
 
 ## uiMeta lifecycle
 
@@ -218,6 +240,10 @@ function BankDataChip({ slug, regionSlug }: { slug?: string | null; regionSlug?:
 }
 ```
 
+**Truncation policy** (long VR region names — some are 60+ chars):
+
+The chip's value `<span>` gets `max-w-[280px] truncate` Tailwind classes and a native `title={display}` attribute (browser tooltip on hover shows full text). The chip itself stays at the existing chip height — only the value text truncates with an ellipsis. Panel rows have a `flex-wrap` gap layout (per Phase 1), so a wide chip pushes other chips to the next line gracefully. The `data-testid="session-bank-chip"` invariant for tests is unaffected by truncation; e2e assertions use `toContainText("Sparkasse")` (substring) rather than exact text match.
+
 Caller in `SessionRow`:
 
 ```tsx
@@ -233,7 +259,7 @@ The `data-testid="session-bank-chip"` stays. Multi-panel sync test from Phase 1 
 
 **TDD strict** for the four behavior-changing parts (server `select-bank` branch, server `select-bank-region` branch, cancel/back semantics, panel chip composition). **Smoke commit** for the new config file (no consumer until UI is wired).
 
-### Server tests (HTTP-only, in `region-select-flow.spec.ts` or extending `bank-select-validation.spec.ts`)
+### Server tests (HTTP-only — extending `bank-select-validation.spec.ts`)
 
 1. `select-bank with Sparkasse → currentStep is select-bank-region` (proves the new branch).
 2. `select-bank with Postbank → currentStep is processing-loading` (proves no regression for non-region banks).
@@ -244,19 +270,29 @@ The `data-testid="session-bank-chip"` stays. Multi-panel sync test from Phase 1 
 7. `select-bank-region cancel → currentStep=select-provider, both keys absent`.
 8. `select-bank-region rejects body with multiple flags (regionSlug + back) → 400`.
 
+### Stale-submit / concurrency tests (NEW — required by decision #10)
+
+9. `select-bank-region forward when session.currentStep="intro" (post reset-flow) → 409, no uiMeta change`.
+10. `select-bank-region back when session.currentStep="payment-warning" (post show-warning) → 409, no uiMeta change`.
+
+### Lazy-fetch endpoint tests (NEW — required by decision #2)
+
+11. `GET /bank-regions/sparkasse → 200 with Sparkasse region list`.
+12. `GET /bank-regions/postbank → 404 (no regions for non-popular bank)`.
+
 ### UI tests (Playwright)
 
-9. `Sparkasse click in bank modal → region modal opens with parent name visible`.
-10. `region search filters case-insensitively`.
-11. `region click → modal hidden, processing-loading heading visible`.
-12. `Zürück zu allen Banken → bank-select modal returns, search field empty, parent still in session`.
-13. `Esc on region modal → returns to select-provider (full cancel)`.
+13. `Sparkasse click in bank modal → region modal opens with parent name visible after fetch resolves`.
+14. `region search filters case-insensitively`.
+15. `region click → modal hidden, processing-loading heading visible`.
+16. `Zürück zu allen Banken → bank-select modal returns, search field empty, parent still in session`.
+17. `Esc on region modal → returns to select-provider (full cancel)`.
 
 ### Panel test
 
-14. `After region selection, panel chip shows "Sparkasse → Berliner Sparkasse"` (single-panel + multi-panel sync via existing session-updated broadcast).
+18. `After region selection, panel chip shows "Sparkasse → Berliner Sparkasse"` (single-panel + multi-panel sync via existing session-updated broadcast).
 
-Total: 14 new tests. Phase 1 ended with 38 tests. Phase 2 target: **52 tests**.
+Total: **18 new tests** (8 schema + 2 concurrency + 2 endpoint + 5 UI + 1 panel). Phase 1 ended with 38 tests. Phase 2 target: **56 tests**.
 
 ## Slug normalization (region extraction)
 
@@ -269,8 +305,10 @@ Source HTML structure (one entry):
 Generated `Region` entry:
 
 ```ts
-{ slug: "berliner-sparkasse", name: "Berliner Sparkasse", bankCode: "DE_BerlinerSparkasse" }
+{ slug: "berliner-sparkasse", name: "Berliner Sparkasse" }
 ```
+
+The source `data-value` (e.g. `DE_BerlinerSparkasse`) is **discarded** during extraction — Phase 2 has no use for it. If a real banking gateway integration ever lands, re-add the field then (extraction script can be re-run; the source HTML still has the codes).
 
 Slugify rules (mirror Phase 1 `slugify` from `src/lib/slugify.ts` if it exists, otherwise inline):
 - Lowercase.
@@ -303,8 +341,13 @@ Empty-state assertion in tests: at least 200 Sparkasse regions and at least 400 
 ## Change summary (for plan author)
 
 - **Workflow:** 1 new step (`select-bank-region`) inserted between `select-bank` and `checkout-identity`.
-- **Server:** 1 new schema, 1 conditional branch in existing `select-bank` path, 1 new `select-bank-region` branch with 3-way semantics.
-- **UI:** 1 new modal component, 1 orchestrator block, 1 chip render-update.
-- **Data:** 1 new config file (~80KB, generated), 1 extraction script.
-- **Tests:** 14 new (5 server + 5 UI + 1 panel + 3 edge cases / regressions).
-- **Estimated tasks for Phase 2 plan:** ~10 (vs Phase 1's 11). Slightly smaller scope.
+- **Server:** 1 new schema, 1 conditional branch in existing `select-bank` path, 1 new `select-bank-region` branch with 3-way semantics, 1 stale-submit 409 guard at the top of POST handler, 1 new GET route for lazy region fetching.
+- **UI:** 1 new modal component (with TanStack Query lazy fetch + skeleton state), 1 orchestrator block, 1 chip render-update with truncation policy.
+- **Data:** 1 new server-only config file (~80KB, never client-bundled), 1 extraction script.
+- **Tests:** 18 new (8 schema + 2 concurrency + 2 endpoint + 5 UI + 1 panel).
+- **Estimated tasks for Phase 2 plan:** ~11 (similar to Phase 1). Stale-submit guard + lazy-fetch endpoint are their own tasks.
+
+## Revision history
+
+- **r1 (2026-05-10):** Initial design committed.
+- **r2 (2026-05-10):** Adversarial review by Codex incorporated — server-side data + lazy-fetch endpoint (decision #2 rewritten), stale-submit 409 guard added (new decision #10), `Region.bankCode` removed (YAGNI), chip truncation policy added, test count grew 14 → 18 (added 2 concurrency + 2 endpoint tests). Engine extension (Codex's #2 critique) and Phase 1 carryovers (compat-registry, du/Sie register) explicitly out-of-scope for Phase 2.
