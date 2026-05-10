@@ -76,7 +76,7 @@ function main() {
     }
     const html = fs.readFileSync(filePath, "utf8");
     const parsed = parseEntries(html);
-    const entries = parsed.map((e) => ({ slug: slugify(e.label), name: e.label }));
+    const entries = parsed.map((e) => ({ slug: slugify(e.label.trim()), name: e.label.trim() }));
     const sorted = entries.sort((a, b) => a.name.localeCompare(b.name, "de"));
     const deduped = dedupe(src.parentSlug, sorted);
     groups[src.parentSlug] = deduped;
