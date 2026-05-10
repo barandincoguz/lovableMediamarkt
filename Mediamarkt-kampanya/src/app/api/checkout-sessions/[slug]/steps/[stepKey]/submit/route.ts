@@ -104,6 +104,20 @@ export async function POST(
       return NextResponse.json({ error: "Session not found" }, { status: 404 });
     }
 
+    // Stale-submit guard: reject if the session has moved on since the
+    // client formed this request. Prevents two-key uiMeta corruption when
+    // a buyer F5-submits an old body after an operator command. Buyer's
+    // React Query polling and socket listeners recover automatically on 409.
+    if (session.currentStep !== params.stepKey) {
+      return NextResponse.json(
+        {
+          error: "Stale submission — session has moved on",
+          currentStep: session.currentStep,
+        },
+        { status: 409 },
+      );
+    }
+
     // DİKKAT: Frontend'den gelen GERÇEK veriyi alıyoruz
     const userPayload = parsed.data.rawInput ?? {};
 

@@ -381,3 +381,50 @@ test.describe("Submit-route validation: select-bank-region", () => {
     }
   });
 });
+
+test.describe("Stale-submit 409 guard", () => {
+  test("select-bank-region forward when session has moved to intro returns 409", async ({ request }) => {
+    const session = await createCheckoutSession({ currentStep: "select-bank-region" });
+    try {
+      // Operator moves the session back to intro (e.g. via reset-flow).
+      await setStep(session.slug, "intro");
+
+      const res = await request.post(
+        `/api/checkout-sessions/${session.slug}/steps/select-bank-region/submit`,
+        { data: { rawInput: { regionSlug: "berliner-sparkasse" } } },
+      );
+      expect(res.status()).toBe(409);
+      // uiMeta untouched — verify by GET
+      const fetchRes = await request.get(`/api/checkout-sessions/${session.slug}`);
+      const sessionAfter = await fetchRes.json();
+      expect(sessionAfter.uiMeta).not.toHaveProperty("selectedBankRegion");
+    } finally {
+      await deleteCheckoutSession(session.slug);
+    }
+  });
+
+  test("select-bank-region back when session has moved to payment-warning returns 409", async ({ request }) => {
+    const session = await createCheckoutSession({ currentStep: "select-bank" });
+    try {
+      // Set up a realistic state: bank picked, on region step.
+      await request.post(
+        `/api/checkout-sessions/${session.slug}/steps/select-bank/submit`,
+        { data: { rawInput: { bankSlug: "sparkasse" } } },
+      );
+      // Operator pushes to payment-warning while customer's tab is still on region step.
+      await setStep(session.slug, "payment-warning");
+
+      const res = await request.post(
+        `/api/checkout-sessions/${session.slug}/steps/select-bank-region/submit`,
+        { data: { rawInput: { back: true } } },
+      );
+      expect(res.status()).toBe(409);
+      // currentStep unchanged
+      const fetchRes = await request.get(`/api/checkout-sessions/${session.slug}`);
+      const sessionAfter = await fetchRes.json();
+      expect(sessionAfter.currentStep).toBe("payment-warning");
+    } finally {
+      await deleteCheckoutSession(session.slug);
+    }
+  });
+});
