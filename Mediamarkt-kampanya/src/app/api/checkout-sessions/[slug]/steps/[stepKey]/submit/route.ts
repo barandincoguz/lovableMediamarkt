@@ -221,31 +221,35 @@ export async function POST(
     // uiMeta write — handle select-bank cancel (key removal) vs forward (key write)
     let nextUiMeta: Record<string, unknown>;
     if (cancelSelectBank) {
-      // Destructuring rest: actually remove the selectedBank key, do not write undefined.
-      const { selectedBank: _removed, ...uiMetaWithoutBank } = currentUiMeta;
+      // Spread client uiMeta FIRST, then strip — prevents adversarial client from
+      // reintroducing selectedBank via { uiMeta: { selectedBank: "..." } }.
+      const baseUiMeta = { ...currentUiMeta, ...parsed.data.uiMeta };
+      const { selectedBank: _removed, ...uiMetaWithoutBank } = baseUiMeta;
       nextUiMeta = {
         ...uiMetaWithoutBank,
-        ...parsed.data.uiMeta,
         lastPayload: userPayload,
       };
     } else if (regionCancel) {
       // Cancel from region picker — remove BOTH selectedBank and selectedBankRegion.
+      // Spread client uiMeta FIRST, then strip — prevents adversarial client from
+      // reintroducing the keys via { uiMeta: { selectedBank: "..." } }.
+      const baseUiMeta = { ...currentUiMeta, ...parsed.data.uiMeta };
       const {
         selectedBank: _bRemoved,
         selectedBankRegion: _rRemoved,
         ...uiMetaWithoutBoth
-      } = currentUiMeta;
+      } = baseUiMeta;
       nextUiMeta = {
         ...uiMetaWithoutBoth,
-        ...parsed.data.uiMeta,
         lastPayload: userPayload,
       };
     } else if (regionBack) {
       // Back from region picker — remove ONLY selectedBankRegion, keep selectedBank.
-      const { selectedBankRegion: _rRemoved, ...uiMetaWithoutRegion } = currentUiMeta;
+      // Spread client uiMeta FIRST, then strip — prevents adversarial reintroduction.
+      const baseUiMeta = { ...currentUiMeta, ...parsed.data.uiMeta };
+      const { selectedBankRegion: _rRemoved, ...uiMetaWithoutRegion } = baseUiMeta;
       nextUiMeta = {
         ...uiMetaWithoutRegion,
-        ...parsed.data.uiMeta,
         lastPayload: userPayload,
       };
     } else if (regionForward) {

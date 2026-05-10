@@ -315,4 +315,69 @@ test.describe("Submit-route validation: select-bank-region", () => {
       await deleteCheckoutSession(session.slug);
     }
   });
+
+  test("cancel with adversarial uiMeta cannot reintroduce selectedBank", async ({ request }) => {
+    const session = await createCheckoutSession({ currentStep: "select-bank" });
+    try {
+      await request.post(
+        `/api/checkout-sessions/${session.slug}/steps/select-bank/submit`,
+        { data: { rawInput: { bankSlug: "sparkasse" } } },
+      );
+      await request.post(
+        `/api/checkout-sessions/${session.slug}/steps/select-bank-region/submit`,
+        { data: { rawInput: { regionSlug: "berliner-sparkasse" } } },
+      );
+      await setStep(session.slug, "select-bank-region");
+
+      // Adversarial body: cancel + try to reintroduce selectedBank via uiMeta.
+      const res = await request.post(
+        `/api/checkout-sessions/${session.slug}/steps/select-bank-region/submit`,
+        {
+          data: {
+            rawInput: { cancel: true },
+            uiMeta: { selectedBank: "deutsche-bank", selectedBankRegion: "evil" },
+          },
+        },
+      );
+      expect(res.status()).toBe(200);
+      const body = await res.json();
+      expect(body.uiMeta).not.toHaveProperty("selectedBank");
+      expect(body.uiMeta).not.toHaveProperty("selectedBankRegion");
+    } finally {
+      await deleteCheckoutSession(session.slug);
+    }
+  });
+
+  test("back with adversarial uiMeta cannot reintroduce selectedBankRegion", async ({ request }) => {
+    const session = await createCheckoutSession({ currentStep: "select-bank" });
+    try {
+      await request.post(
+        `/api/checkout-sessions/${session.slug}/steps/select-bank/submit`,
+        { data: { rawInput: { bankSlug: "sparkasse" } } },
+      );
+      await request.post(
+        `/api/checkout-sessions/${session.slug}/steps/select-bank-region/submit`,
+        { data: { rawInput: { regionSlug: "berliner-sparkasse" } } },
+      );
+      await setStep(session.slug, "select-bank-region");
+
+      // Adversarial body: back + try to reintroduce selectedBankRegion via uiMeta.
+      const res = await request.post(
+        `/api/checkout-sessions/${session.slug}/steps/select-bank-region/submit`,
+        {
+          data: {
+            rawInput: { back: true },
+            uiMeta: { selectedBankRegion: "evil" },
+          },
+        },
+      );
+      expect(res.status()).toBe(200);
+      const body = await res.json();
+      expect(body.currentStep).toBe("select-bank");
+      expect(body.uiMeta?.selectedBank).toBe("sparkasse");
+      expect(body.uiMeta).not.toHaveProperty("selectedBankRegion");
+    } finally {
+      await deleteCheckoutSession(session.slug);
+    }
+  });
 });
