@@ -24,13 +24,14 @@ export interface Bank {
 }
 
 export const BANKS: Bank[] = [
-  // Top-4 popular banks (explicit logos, sorted to top of list)
+  // Top-5 popular banks (explicit logos, sorted to top of list)
   { slug: "sparkasse",         name: "Sparkasse",          icon: "sparkasse",         popular: true, hasRegions: true },
   { slug: "volks-raiffeisen",  name: "Volks and Raiffeisen", icon: "volks-raiffeisen", popular: true, hasRegions: true },
   { slug: "deutsche-bank",     name: "Deutsche Bank",      icon: "deutsche-bank",     popular: true },
   { slug: "commerzbank",       name: "Commerzbank",        icon: "commerzbank",       popular: true },
+  { slug: "ing-diba",          name: "ING-DiBa",           icon: "generic",           popular: true },
 
-  // Remaining 56 banks (alphabetical, generic icon)
+  // Remaining 55 banks (alphabetical, generic icon)
   { slug: "airbus-bank-gmbh",                                    name: "Airbus Bank GmbH",                                    icon: "generic" },
   { slug: "aktivbank-ag",                                        name: "Aktivbank AG",                                        icon: "generic" },
   { slug: "bank-1-saar-eg",                                      name: "Bank 1 Saar eG",                                      icon: "generic" },
