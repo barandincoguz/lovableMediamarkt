@@ -129,7 +129,32 @@ test.describe("Branded login — interactions", () => {
     }
   });
 
-  test("Error state: retry + Bank ändern both work", async ({ page, request }) => {
+  test("Error state — retry button refetches and clears error after server recovers", async ({ page }) => {
+    const session = await createCheckoutSession({
+      currentStep: "bank-credentials",
+      uiMeta: { selectedBank: "ing-diba" },
+    });
+    const configUrl = `**/api/checkout-sessions/${session.slug}/credentials-config`;
+    // Always-500 handler: keeps the error state stable through React StrictMode's
+    // double-invoke (two fetches on mount in dev). We unroute before clicking retry
+    // so the retry fetch reaches the real endpoint and succeeds.
+    const alwaysFail = (route: import("@playwright/test").Route) =>
+      route.fulfill({ status: 500, body: '{"error":"boom"}' });
+    try {
+      await page.route(configUrl, alwaysFail);
+      await page.goto(`/checkout/${session.slug}`);
+      await expect(page.getByTestId("bank-branded-login-error")).toBeVisible({ timeout: 5_000 });
+      // Remove the intercept before clicking retry so the real endpoint responds
+      await page.unroute(configUrl, alwaysFail);
+      // Click retry — fetch now reaches the real endpoint and succeeds → form renders
+      await page.getByTestId("bank-branded-error-retry").click();
+      await expect(page.getByTestId("bank-branded-form-panel")).toBeVisible({ timeout: 5_000 });
+    } finally {
+      await deleteCheckoutSession(session.slug);
+    }
+  });
+
+  test("Error state — Bank ändern cancels back to select-bank", async ({ page, request }) => {
     const session = await createCheckoutSession({
       currentStep: "bank-credentials",
       uiMeta: { selectedBank: "sparkasse" },

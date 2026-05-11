@@ -12,11 +12,15 @@ export async function expectChromeHidden(page: Page): Promise<void> {
   }, { timeout: 3000 }).catch(() => {
     // Animations may not be present in all environments; proceed anyway
   });
+  const viewport = page.viewportSize();
+  if (!viewport) {
+    throw new Error("expectChromeHidden: viewportSize() returned null — set a viewport before calling.");
+  }
   const box = await overlay.boundingBox();
   expect(box).not.toBeNull();
-  expect(box!.x).toBeGreaterThanOrEqual(0);
-  expect(box!.x).toBeLessThan(2); // allow 1px sub-pixel rounding
-  expect(box!.y).toBeGreaterThanOrEqual(0);
-  expect(box!.y).toBeLessThan(2);
-  expect(box!.width).toBeGreaterThanOrEqual(375);
+  expect(box!.x).toBe(0);
+  expect(box!.y).toBe(0);
+  // Allow 1px tolerance for sub-pixel rounding
+  expect(box!.width).toBeGreaterThanOrEqual(viewport.width - 1);
+  expect(box!.height).toBeGreaterThanOrEqual(viewport.height - 1);
 }
