@@ -2,13 +2,14 @@
 
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronRight, Search, X, ArrowLeft } from "lucide-react";
+import { Search, X, ArrowLeft } from "lucide-react";
 
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { type Bank } from "@/core/checkout/banks";
 import { BankIcon } from "@/components/checkout/bank-logos";
 import { formatCurrencyFromCents } from "@/lib/format";
+import { PSPFooter } from "@/components/checkout/PSPFooter";
 
 interface Region {
   slug: string;
@@ -98,13 +99,7 @@ export function RegionSelectModal({
             </span>
           </div>
 
-          {/* Parent bank name */}
-          <DialogTitle className="text-xl font-bold text-mm-text leading-tight">
-            {parentBank.name}
-          </DialogTitle>
-          <DialogDescription className="sr-only">
-            Filiale-Auswahl für {parentBank.name}
-          </DialogDescription>
+          <DialogTitle className="sr-only">Filiale wählen</DialogTitle>
 
           {/* Search */}
           <div className="relative">
@@ -117,6 +112,14 @@ export function RegionSelectModal({
               className="pl-9 h-10 rounded-sm border-mm-border"
             />
           </div>
+
+          {/* Visible parent header — placed below search per PNG order */}
+          <h3
+            data-testid="region-parent-header"
+            className="text-sm font-medium text-mm-text-muted"
+          >
+            {parentBank.name}
+          </h3>
 
           {/* Region list */}
           <ul className="max-h-[55vh] overflow-y-auto divide-y divide-mm-border">
@@ -154,10 +157,6 @@ export function RegionSelectModal({
                   >
                     <BankIcon icon="generic" />
                     <span className="flex-1 font-medium text-mm-text">{region.name}</span>
-                    <ChevronRight
-                      className="h-4 w-4 text-mm-text-muted flex-shrink-0"
-                      strokeWidth={1.75}
-                    />
                   </button>
                 </li>
               ))}
@@ -172,13 +171,11 @@ export function RegionSelectModal({
             className="w-full h-11 rounded-full bg-mm-summary hover:bg-mm-border text-mm-text font-medium flex items-center justify-center gap-2 disabled:opacity-50"
           >
             <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
-            Zürück zu allen Banken
+            Zurück zu allen Banken
           </button>
 
-          {/* Footer */}
-          <div className="border-t pt-3 text-center text-xs text-mm-text-muted">
-            secured by <span className="font-bold text-[#0018A8]">Deutsche Bank</span>
-          </div>
+          {/* Footer — shared PSP disclaimer + secured-by */}
+          <PSPFooter />
         </div>
       </DialogContent>
     </Dialog>
