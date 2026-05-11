@@ -164,17 +164,32 @@ test.describe("Visual polish — RegionSelectModal layout", () => {
 });
 
 test.describe("Visual polish — du-form storefront copy", () => {
-  test("error fallback renders du-form (no 'Bitte versuchen Sie')", async ({
+  test("CheckoutErrorFallback renders du-form (no 'Bitte versuchen Sie')", async ({
     page,
   }) => {
-    // Force CheckoutErrorFallback by visiting a checkout slug that doesn't
-    // exist — the page-level error.tsx renders, which now uses du-form.
-    await page.goto("/checkout/__nonexistent_session__");
-    // Wait for either the error page or the storefront 404 — both go through
-    // app/error.tsx in this codebase.
-    const body = page.locator("body");
-    // Negative assertion only — confirms removal of Sie-form.
-    await expect(body).not.toContainText("Bitte versuchen Sie");
-    await expect(body).not.toContainText("kehren Sie zur Startseite");
+    // Force CheckoutExperience to throw via the dev __force_crash flag.
+    // The thrown error is caught by ErrorBoundary which mounts
+    // CheckoutErrorFallback (German fallback). We assert the fallback's
+    // copy is in du-form.
+    const session = await createCheckoutSession({ currentStep: "select-bank" });
+    try {
+      await page.goto(`/checkout/${session.slug}?__force_crash`);
+
+      // Wait for the error fallback to render (not the 404 page, not the
+      // normal CheckoutExperience).
+      await expect(
+        page.getByRole("heading", { name: /unerwarteter Fehler/i }),
+      ).toBeVisible({ timeout: 5_000 });
+
+      const body = page.locator("body");
+      // Negative assertions: Sie-form copy must be gone.
+      await expect(body).not.toContainText("Bitte versuchen Sie");
+      await expect(body).not.toContainText("Ihre Bestellung ist sicher");
+      // Positive assertion: du-form copy is present.
+      await expect(body).toContainText("Bitte versuche es erneut");
+      await expect(body).toContainText("Deine Bestellung ist sicher");
+    } finally {
+      await deleteCheckoutSession(session.slug);
+    }
   });
 });
