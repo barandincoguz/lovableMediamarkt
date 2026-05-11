@@ -24,6 +24,7 @@ export async function createCheckoutSession(opts: {
   slug?: string;
   cart?: CartItem[];
   currentStep?: string;
+  uiMeta?: Record<string, unknown>;
 } = {}) {
   const slug = opts.slug ?? `e2e-${Math.random().toString(36).slice(2, 10)}`;
   return testPrisma.checkoutSession.create({
@@ -33,7 +34,7 @@ export async function createCheckoutSession(opts: {
       selectedPaymentMethod: "Kreditkarte",
       cartSnapshot: opts.cart ?? DEFAULT_CART,
       customerSnapshot: {},
-      uiMeta: {},
+      uiMeta: (opts.uiMeta ?? {}) as never,
     },
   });
 }
