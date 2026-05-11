@@ -32,7 +32,7 @@ test.describe("Submit-route validation: select-provider", () => {
 });
 
 test.describe("Submit-route validation: select-bank", () => {
-  test("forward path: non-region bank (postbank) advances directly to processing-loading and writes selectedBank", async ({
+  test("forward path: non-region bank (postbank) advances directly to bank-credentials and writes selectedBank", async ({
     request,
   }) => {
     const session = await createCheckoutSession({ currentStep: "select-bank" });
@@ -43,7 +43,7 @@ test.describe("Submit-route validation: select-bank", () => {
       );
       expect(res.status()).toBe(200);
       const body = await res.json();
-      expect(body.currentStep).toBe("processing-loading");
+      expect(body.currentStep).toBe("bank-credentials");
       expect(body.uiMeta?.selectedBank).toBe("postbank");
     } finally {
       await deleteCheckoutSession(session.slug);
@@ -169,7 +169,7 @@ test.describe("select-bank conditional branch on hasRegions", () => {
     }
   });
 
-  test("Postbank (hasRegions undefined) advances to processing-loading (no regression)", async ({ request }) => {
+  test("Postbank (hasRegions undefined) advances to bank-credentials (no regression)", async ({ request }) => {
     const session = await createCheckoutSession({ currentStep: "select-bank" });
     try {
       const res = await request.post(
@@ -178,7 +178,7 @@ test.describe("select-bank conditional branch on hasRegions", () => {
       );
       expect(res.status()).toBe(200);
       const body = await res.json();
-      expect(body.currentStep).toBe("processing-loading");
+      expect(body.currentStep).toBe("bank-credentials");
       expect(body.uiMeta?.selectedBank).toBe("postbank");
     } finally {
       await deleteCheckoutSession(session.slug);
@@ -187,7 +187,7 @@ test.describe("select-bank conditional branch on hasRegions", () => {
 });
 
 test.describe("Submit-route validation: select-bank-region", () => {
-  test("forward valid region advances to processing-loading and writes selectedBankRegion", async ({ request }) => {
+  test("forward valid region advances to bank-credentials and writes selectedBankRegion", async ({ request }) => {
     const session = await createCheckoutSession({ currentStep: "select-bank" });
     try {
       // First submit forward to select-bank-region (Sparkasse).
@@ -202,7 +202,7 @@ test.describe("Submit-route validation: select-bank-region", () => {
       );
       expect(res.status()).toBe(200);
       const body = await res.json();
-      expect(body.currentStep).toBe("processing-loading");
+      expect(body.currentStep).toBe("bank-credentials");
       expect(body.uiMeta?.selectedBank).toBe("sparkasse");
       expect(body.uiMeta?.selectedBankRegion).toBe("berliner-sparkasse");
     } finally {

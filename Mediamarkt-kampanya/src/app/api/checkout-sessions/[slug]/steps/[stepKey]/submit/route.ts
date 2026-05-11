@@ -237,7 +237,9 @@ export async function POST(
         nextStep = "select-bank";
         regionBack = true;
       } else {
-        nextStep = "processing-loading";
+        // Forward path: engine's submitTransitions["select-bank-region"]
+        // now routes to "bank-credentials". Keep that default; just flag
+        // for downstream uiMeta writes.
         regionForward = true;
       }
     }

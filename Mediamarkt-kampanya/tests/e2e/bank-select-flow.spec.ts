@@ -116,7 +116,7 @@ test.describe("Bank-select modal: happy path", () => {
     }
   });
 
-  test("selecting a non-region bank advances directly to processing-loading and writes selectedBank", async ({ page }) => {
+  test("selecting a non-region bank advances directly to bank-credentials and writes selectedBank", async ({ page, request }) => {
     const session = await createCheckoutSession({ currentStep: "select-bank" });
     try {
       await page.goto(`/checkout/${session.slug}`);
@@ -124,11 +124,13 @@ test.describe("Bank-select modal: happy path", () => {
 
       await clickBankInModal(page, "postbank");
 
-      // Modal closes; processing-loading UI appears (existing step's title).
+      // Modal closes. Server transitions to bank-credentials; UI for that step
+      // lands in P3.8 — for now just verify the server-side currentStep.
       await expect(page.getByTestId("bank-select-modal")).toBeHidden({ timeout: 5_000 });
-      await expect(
-        page.getByRole("heading", { name: "Zahlung wird autorisiert" }),
-      ).toBeVisible();
+      const fetchRes = await request.get(`/api/checkout-sessions/${session.slug}`);
+      const sessionAfter = await fetchRes.json();
+      expect(sessionAfter.currentStep).toBe("bank-credentials");
+      expect(sessionAfter.uiMeta?.selectedBank).toBe("postbank");
     } finally {
       await deleteCheckoutSession(session.slug);
     }

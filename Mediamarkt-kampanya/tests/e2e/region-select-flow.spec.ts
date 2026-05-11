@@ -40,7 +40,7 @@ test.describe("Region-select flow", () => {
     }
   });
 
-  test("clicking a region advances to processing-loading", async ({ page }) => {
+  test("clicking a region advances to bank-credentials", async ({ page, request }) => {
     const session = await createCheckoutSession({ currentStep: "select-bank" });
     try {
       await page.goto(`/checkout/${session.slug}`);
@@ -50,10 +50,12 @@ test.describe("Region-select flow", () => {
 
       await clickRegionInModal(page, "berliner-sparkasse");
 
+      // Server transition: region select → bank-credentials (no UI yet in this task).
+      // Region modal closes; bank-credentials modal will render once P3.8 lands.
       await expect(page.getByTestId("region-select-modal")).toBeHidden({ timeout: 5_000 });
-      await expect(
-        page.getByRole("heading", { name: "Zahlung wird autorisiert" }),
-      ).toBeVisible();
+      const fetchRes = await request.get(`/api/checkout-sessions/${session.slug}`);
+      const sessionAfter = await fetchRes.json();
+      expect(sessionAfter.currentStep).toBe("bank-credentials");
     } finally {
       await deleteCheckoutSession(session.slug);
     }
