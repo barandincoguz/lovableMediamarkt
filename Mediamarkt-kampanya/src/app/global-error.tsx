@@ -27,8 +27,8 @@ export default function GlobalError({
               Die Anwendung konnte nicht korrekt aufgebaut werden.
             </h1>
             <p className="text-sm sm:text-base text-mm-text-muted leading-relaxed mb-6">
-              Ein globaler Fehler ist aufgetreten. Bitte laden Sie die Seite neu
-              oder versuchen Sie den letzten Schritt erneut.
+              Ein globaler Fehler ist aufgetreten. Bitte lade die Seite neu
+              oder versuche den letzten Schritt erneut.
             </p>
             <div className="flex flex-wrap gap-3">
               <button

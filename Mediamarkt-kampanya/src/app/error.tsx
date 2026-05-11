@@ -28,8 +28,8 @@ export default function Error({
           Etwas ist schiefgelaufen.
         </h1>
         <p className="text-sm sm:text-base text-mm-text-muted leading-relaxed mb-6">
-          Die Seite konnte nicht korrekt geladen werden. Bitte versuchen Sie es
-          erneut oder kehren Sie zur Startseite zurück.
+          Die Seite konnte nicht korrekt geladen werden. Bitte versuche es
+          erneut oder kehre zur Startseite zurück.
         </p>
         <div className="flex flex-wrap gap-3">
           <Button

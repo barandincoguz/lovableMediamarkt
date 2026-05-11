@@ -216,7 +216,7 @@ export function ProductDetailClient({ product }: { product: ProductDetailProduct
         </div>
 
         <div className="text-[16px] font-bold text-mm-text">
-          Unsere Empfehlung für Sie!
+          Unsere Empfehlung für dich!
         </div>
 
         <button

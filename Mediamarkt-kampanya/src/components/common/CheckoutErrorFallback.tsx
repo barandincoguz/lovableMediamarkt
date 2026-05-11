@@ -31,8 +31,8 @@ export function CheckoutErrorFallback({
         </h1>
         <p className="text-sm sm:text-base text-mm-text-muted leading-relaxed mb-6">
           {hasExhaustedRetries
-            ? "Bitte laden Sie die Seite neu, um fortzufahren."
-            : "Bitte versuchen Sie es erneut. Ihre Bestellung ist sicher und wurde nicht abgeschickt."}
+            ? "Bitte lade die Seite neu, um fortzufahren."
+            : "Bitte versuche es erneut. Deine Bestellung ist sicher und wurde nicht abgeschickt."}
         </p>
         <div className="flex flex-wrap gap-3">
           <Button
