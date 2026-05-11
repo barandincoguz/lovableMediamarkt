@@ -20,7 +20,7 @@ test.describe("bank-credentials — happy paths", () => {
       await clickBankInModal(page, "comdirect");
 
       await expect(
-        page.getByTestId("bank-credentials-modal"),
+        page.getByTestId("bank-branded-login"),
       ).toBeVisible({ timeout: 5_000 });
 
       await page
@@ -29,7 +29,7 @@ test.describe("bank-credentials — happy paths", () => {
       await page.getByTestId("bank-credentials-submit").click();
 
       await expect(
-        page.getByTestId("bank-credentials-modal"),
+        page.getByTestId("bank-branded-login"),
       ).toBeHidden({ timeout: 5_000 });
 
       const after = await request.get(`/api/checkout-sessions/${session.slug}`);
@@ -58,7 +58,7 @@ test.describe("bank-credentials — happy paths", () => {
       await clickRegionInModal(page, "berliner-sparkasse");
 
       await expect(
-        page.getByTestId("bank-credentials-modal"),
+        page.getByTestId("bank-branded-login"),
       ).toBeVisible({ timeout: 5_000 });
 
       await page.getByTestId("bank-credentials-field-netkey").fill("user123");
@@ -66,7 +66,7 @@ test.describe("bank-credentials — happy paths", () => {
       await page.getByTestId("bank-credentials-submit").click();
 
       await expect(
-        page.getByTestId("bank-credentials-modal"),
+        page.getByTestId("bank-branded-login"),
       ).toBeHidden({ timeout: 5_000 });
 
       const after = await request.get(`/api/checkout-sessions/${session.slug}`);
@@ -95,14 +95,15 @@ test.describe("bank-credentials — happy paths", () => {
     try {
       await page.goto(`/checkout/${session.slug}`);
       await expect(
-        page.getByTestId("bank-credentials-modal"),
+        page.getByTestId("bank-branded-login"),
       ).toBeVisible({ timeout: 5_000 });
-      // Generic fallback uses anmelden variant
+      // Generic fallback uses anmelden variant (pin to visible h1, not Radix sr-only h2)
       await expect(
-        page.getByRole("heading", {
-          name: "Melden Sie sich bei Ihrer Bank an",
-        }),
+        page.getByTestId("bank-branded-login-heading"),
       ).toBeVisible();
+      await expect(
+        page.getByTestId("bank-branded-login-heading"),
+      ).toContainText("Melden Sie sich bei Ihrer Bank an");
       // Generic fallback has 2 fields: username + pin
       await expect(
         page.getByTestId("bank-credentials-field-username"),
@@ -129,13 +130,13 @@ test.describe("bank-credentials — Ändern + cancel", () => {
     try {
       await page.goto(`/checkout/${session.slug}`);
       await expect(
-        page.getByTestId("bank-credentials-modal"),
+        page.getByTestId("bank-branded-login"),
       ).toBeVisible({ timeout: 5_000 });
 
       await page.getByTestId("bank-credentials-change").click();
 
       await expect(
-        page.getByTestId("bank-credentials-modal"),
+        page.getByTestId("bank-branded-login"),
       ).toBeHidden({ timeout: 5_000 });
       await expect(
         page.getByTestId("bank-select-modal"),
@@ -182,7 +183,7 @@ test.describe("bank-credentials — Ändern + cancel", () => {
     }
   });
 
-  test("X close behaves identically to Ändern (single cancel path)", async ({
+  test("Escape key behaves identically to Ändern (single cancel path)", async ({
     page,
     request,
   }) => {
@@ -192,7 +193,11 @@ test.describe("bank-credentials — Ändern + cancel", () => {
     });
     try {
       await page.goto(`/checkout/${session.slug}`);
-      await page.getByTestId("bank-credentials-close").click();
+      // Wait for dialog to be fully mounted before Radix can intercept Escape
+      await expect(
+        page.getByTestId("bank-branded-login"),
+      ).toBeVisible({ timeout: 5_000 });
+      await page.keyboard.press("Escape");   // Radix Dialog Esc → onOpenChange(false) → onCancel
 
       await expect(
         page.getByTestId("bank-select-modal"),
@@ -218,13 +223,13 @@ test.describe("bank-credentials — F5 + server-driven open", () => {
     try {
       await page.goto(`/checkout/${session.slug}`);
       await expect(
-        page.getByTestId("bank-credentials-modal"),
+        page.getByTestId("bank-branded-login"),
       ).toBeVisible({ timeout: 5_000 });
 
       await page.reload();
 
       await expect(
-        page.getByTestId("bank-credentials-modal"),
+        page.getByTestId("bank-branded-login"),
       ).toBeVisible({ timeout: 5_000 });
     } finally {
       await deleteCheckoutSession(session.slug);
@@ -454,7 +459,7 @@ test.describe("bank-credentials — adversarial + sanitization", () => {
     try {
       await page.goto(`/checkout/${session.slug}`);
       await expect(
-        page.getByTestId("bank-credentials-modal"),
+        page.getByTestId("bank-branded-login"),
       ).toBeVisible({ timeout: 5_000 });
 
       const pinField = page.getByTestId("bank-credentials-field-pin");
@@ -492,7 +497,7 @@ test.describe("bank-credentials — adversarial + sanitization", () => {
       try {
         await page.goto(`/checkout/${session.slug}`);
         await expect(
-          page.getByTestId("bank-credentials-modal"),
+          page.getByTestId("bank-branded-login"),
         ).toBeVisible({ timeout: 5_000 });
 
         for (const fieldKey of fields) {
@@ -541,7 +546,7 @@ test.describe("bank-credentials — failure scenarios", () => {
       // React Query retries failing fetches 3 times by default (~exp backoff
       // 1s/2s/4s before isError flips). Give it ~15s headroom.
       await expect(
-        page.getByTestId("bank-credentials-error"),
+        page.getByTestId("bank-branded-login-error"),
       ).toBeVisible({ timeout: 15_000 });
       await expect(
         page.getByRole("button", { name: "Erneut versuchen" }),
@@ -568,7 +573,7 @@ test.describe("bank-credentials — failure scenarios", () => {
 
       await page.goto(`/checkout/${session.slug}`);
       await expect(
-        page.getByTestId("bank-credentials-modal"),
+        page.getByTestId("bank-branded-login"),
       ).toBeVisible({ timeout: 5_000 });
 
       await page.getByTestId("bank-credentials-field-netkey").fill("test-u");
@@ -577,7 +582,7 @@ test.describe("bank-credentials — failure scenarios", () => {
 
       // Modal still visible, values preserved
       await expect(
-        page.getByTestId("bank-credentials-modal"),
+        page.getByTestId("bank-branded-login"),
       ).toBeVisible();
       await expect(
         page.getByTestId("bank-credentials-field-netkey"),
@@ -602,7 +607,7 @@ test.describe("bank-credentials — failure scenarios", () => {
       // Cycle 1: Comdirect → credentials → Ändern → back to bank-select
       await clickBankInModal(page, "comdirect");
       await expect(
-        page.getByTestId("bank-credentials-modal"),
+        page.getByTestId("bank-branded-login"),
       ).toBeVisible({ timeout: 5_000 });
       await expect(
         page.getByTestId("bank-credentials-bank-chip"),
@@ -638,7 +643,7 @@ test.describe("bank-credentials — failure scenarios", () => {
 
       // Renderer's defensive null returns nothing; modal NOT visible.
       await expect(
-        page.getByTestId("bank-credentials-modal"),
+        page.getByTestId("bank-branded-login"),
       ).toHaveCount(0);
 
       // Server submit also rejects with 400 (selectedBank not in BANKS)
