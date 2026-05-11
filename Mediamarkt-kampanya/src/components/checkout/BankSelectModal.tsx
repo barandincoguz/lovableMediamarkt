@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { BANKS, type Bank } from "@/core/checkout/banks";
 import { BankIcon } from "@/components/checkout/bank-logos";
 import { formatCurrencyFromCents } from "@/lib/format";
+import { PSPFooter } from "@/components/checkout/PSPFooter";
 
 interface BankSelectModalProps {
   open: boolean;
@@ -134,10 +135,8 @@ export function BankSelectModal({ open, totalInCents, onSelect, onCancel, isPend
             ))}
           </ul>
 
-          {/* Footer */}
-          <div className="border-t pt-3 text-center text-xs text-mm-text-muted">
-            secured by <span className="font-bold text-[#0018A8]">Deutsche Bank</span>
-          </div>
+          {/* Footer — shared PSP disclaimer + secured-by */}
+          <PSPFooter />
         </div>
       </DialogContent>
     </Dialog>
