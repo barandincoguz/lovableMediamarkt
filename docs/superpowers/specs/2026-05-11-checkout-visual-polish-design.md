@@ -177,9 +177,7 @@ PNG order: amount → search → parent header → list → back button → foot
 - <DialogDescription className="sr-only">
 -   Filiale-Auswahl für {parentBank.name}
 - </DialogDescription>
-+ <DialogTitle className="sr-only">
-+   Filiale für {parentBank.name} wählen
-+ </DialogTitle>
++ <DialogTitle className="sr-only">Filiale wählen</DialogTitle>
 
   {/* Search */}
   <div className="relative">...</div>
@@ -240,7 +238,7 @@ Asserts (against a freshly created session):
 3. Toggle disclaimer — `aria-expanded` flips `false` → `true`. Panel `aria-controls` references an element whose `hidden` attribute is removed.
 4. Open state — text contains `Zahlungsauslösedienstleister` (full legal copy).
 5. Closed state — `Nutzungsbedingungen` link is **not visible** (panel `hidden`); collapsed text contains opening clause.
-6. RegionSelectModal accessible name (via `aria-label` of dialog) matches `Filiale für Sparkasse wählen`.
+6. RegionSelectModal accessible name (via `aria-label` of dialog) matches `Filiale wählen` (generic copy avoids substring collision with visible parent header in `getByRole("heading", { name: <bankName> })` queries used by existing `region-select-flow.spec.ts`).
 7. After selecting Sparkasse, the visible `<h3>` parent header (`Sparkasse`) appears **after** the search input in DOM order.
 8. Region row buttons contain no `<svg>` chevron (chevron removed). Use a `data-testid` count or a structural assert.
 9. Back button text: `Zurück zu allen Banken` (no umlaut).
