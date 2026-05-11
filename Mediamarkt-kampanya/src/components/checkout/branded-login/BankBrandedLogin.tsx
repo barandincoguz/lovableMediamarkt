@@ -1,6 +1,6 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
 import type { Bank } from "@/core/checkout/banks";
 import type { BankBranding } from "@/contracts/bank-branding";
 
@@ -51,21 +51,25 @@ export function BankBrandedLogin({
       return res.json();
     },
     staleTime: Infinity,
+    retry: false,
   });
 
   return (
-    <Dialog open onOpenChange={(next) => !next && onCancel()}>
-      <DialogContent
-        data-testid="bank-branded-login"
-        className="fixed inset-0 z-[90] max-w-none w-screen h-screen translate-x-0 translate-y-0 rounded-none sm:rounded-none border-0 p-0 gap-0 shadow-none overflow-y-auto overflow-x-hidden [&>button]:hidden"
-        style={{ background: data?.branding.palette.background ?? "white" }}
-      >
-        <DialogTitle className="sr-only">
-          {data?.branding.loginHeading || data?.headerCopy.title || "Bank-Anmeldung"}
-        </DialogTitle>
-        <DialogDescription className="sr-only">
+    <DialogPrimitive.Root open onOpenChange={(next) => !next && onCancel()}>
+      <DialogPrimitive.Portal>
+        {/* Plain overlay — no shadcn wrapper so no base animation classes */}
+        <DialogPrimitive.Overlay className="fixed inset-0 z-[89] bg-black/80" />
+        <DialogPrimitive.Content
+          data-testid="bank-branded-login"
+          className="fixed inset-0 z-[90] w-screen h-screen overflow-y-auto overflow-x-hidden"
+          style={{ background: data?.branding.palette.background ?? "white" }}
+        >
+        <DialogPrimitive.Title className="sr-only">
+          {data?.branding.loginHeading || data?.headerCopy?.title || "Bank-Anmeldung"}
+        </DialogPrimitive.Title>
+        <DialogPrimitive.Description className="sr-only">
           Banka kimlik bilgileri ile giriş ekranı
-        </DialogDescription>
+        </DialogPrimitive.Description>
 
         {isLoading && (
           <div className="max-w-2xl mx-auto p-8 space-y-4">
@@ -158,7 +162,8 @@ export function BankBrandedLogin({
             </>
           );
         })()}
-      </DialogContent>
-    </Dialog>
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   );
 }
