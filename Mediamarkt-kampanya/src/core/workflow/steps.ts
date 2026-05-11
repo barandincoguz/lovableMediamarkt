@@ -5,6 +5,7 @@ export const stepTitles: Record<WorkflowStep, string> = {
   "select-provider": "Zahlungsart auswählen",
   "select-bank": "Wählen Sie Ihre Bank",
   "select-bank-region": "Wählen Sie Ihre Filiale",
+  "bank-credentials": "Anmeldung bei Ihrer Bank",
   "checkout-identity": "Bestelldaten bestätigen",
   "payment-auth": "Zahlung verifizieren",
   "processing-loading": "Prüfung wird initialisiert",

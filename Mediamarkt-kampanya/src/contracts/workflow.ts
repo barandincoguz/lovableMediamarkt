@@ -3,6 +3,7 @@ export const WORKFLOW_STEPS = [
   "select-provider",
   "select-bank",
   "select-bank-region",
+  "bank-credentials",
   "checkout-identity",
   "payment-auth",
   "processing-loading",
