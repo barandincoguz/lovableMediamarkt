@@ -27,6 +27,14 @@ export const STOREFRONT_DE = {
     regionSelectHeadingPattern: /^(Sparkasse|Volks and Raiffeisen)$/,
     regionSearchPlaceholder: "Bank oder Filiale suchen",
     backToBanksButton: "Zürück zu allen Banken",
+    bankCredentials: {
+      stepTitle: "Anmeldung bei Ihrer Bank",
+      anmeldenHeader: "Melden Sie sich bei Ihrer Bank an",
+      verbindenHeader: "Verbinden Sie sich mit Ihrer Bank",
+      trustCardTitle: "Gesicherte Bankverbindung",
+      submitButton: "Weiter",
+      changeLink: "Ändern",
+    },
   },
   errorBoundary: {
     headline: "Ein unerwarteter Fehler ist aufgetreten.",
@@ -76,6 +84,7 @@ export const PANEL_TR = {
     paymentSuccess:      "Başarılı",
     selectBank:          "Banka Seçimi",
     selectBankRegion:    "Bölge Seçimi",
+    bankCredentials:     "Banka Girişi",
   },
   errorBoundary: {
     headline: "Beklenmeyen bir hata oluştu.",

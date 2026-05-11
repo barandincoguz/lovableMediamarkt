@@ -23,6 +23,7 @@ import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp
 import { PaymentMethodList } from "@/components/checkout/PaymentMethodList";
 import { BankSelectModal } from "@/components/checkout/BankSelectModal";
 import { RegionSelectModal } from "@/components/checkout/RegionSelectModal";
+import { BankCredentialsModal } from "@/components/checkout/BankCredentialsModal";
 import { BANKS } from "@/core/checkout/banks";
 
 // ── Atoms ─────────────────────────────────────────────────────────────────────
@@ -43,6 +44,7 @@ function getProgressStep(step: WorkflowStep): number {
     step === "select-provider" ||
     step === "select-bank" ||
     step === "select-bank-region" ||
+    step === "bank-credentials" ||
     step === "checkout-identity"
   ) return 2;
   if (step === "payment-success") return 4;
@@ -485,6 +487,39 @@ export function CheckoutExperience({ initialSession }: { initialSession: Session
                 />
               );
             })()}
+
+          {/* bank-credentials — modal Dialog with lazy-fetched per-bank field config */}
+          {session.currentStep === "bank-credentials" && (() => {
+            const bankSlug = (session.uiMeta as { selectedBank?: string } | null)?.selectedBank;
+            if (typeof bankSlug !== "string") return null;
+            const bank = BANKS.find((b) => b.slug === bankSlug);
+            if (!bank) return null;
+            const regionSlugRaw = (session.uiMeta as { selectedBankRegion?: string } | null)?.selectedBankRegion;
+            const regionSlug = typeof regionSlugRaw === "string" ? regionSlugRaw : undefined;
+
+            return (
+              <BankCredentialsModal
+                open
+                bank={bank}
+                regionSlug={regionSlug}
+                sessionSlug={session.slug}
+                totalInCents={orderTotal}
+                isPending={submitMutation.isPending}
+                onSubmit={(creds) =>
+                  submitMutation.mutate({
+                    stepKey: "bank-credentials",
+                    data: creds,
+                  })
+                }
+                onCancel={() =>
+                  submitMutation.mutate({
+                    stepKey: "bank-credentials",
+                    data: { cancelBankCredentials: true },
+                  })
+                }
+              />
+            );
+          })()}
 
           {/* checkout-identity */}
           {session.currentStep === "checkout-identity" && (
