@@ -23,7 +23,7 @@ import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp
 import { PaymentMethodList } from "@/components/checkout/PaymentMethodList";
 import { BankSelectModal } from "@/components/checkout/BankSelectModal";
 import { RegionSelectModal } from "@/components/checkout/RegionSelectModal";
-import { BankCredentialsModal } from "@/components/checkout/BankCredentialsModal";
+import { BankBrandedLogin } from "@/components/checkout/branded-login/BankBrandedLogin";
 import { BANKS } from "@/core/checkout/banks";
 
 // ── Atoms ─────────────────────────────────────────────────────────────────────
@@ -498,12 +498,10 @@ export function CheckoutExperience({ initialSession }: { initialSession: Session
             const regionSlug = typeof regionSlugRaw === "string" ? regionSlugRaw : undefined;
 
             return (
-              <BankCredentialsModal
-                open
+              <BankBrandedLogin
                 bank={bank}
                 regionSlug={regionSlug}
                 sessionSlug={session.slug}
-                totalInCents={orderTotal}
                 isPending={submitMutation.isPending}
                 onSubmit={(creds) =>
                   submitMutation.mutate({
