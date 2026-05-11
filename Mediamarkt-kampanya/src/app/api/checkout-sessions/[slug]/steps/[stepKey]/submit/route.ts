@@ -7,6 +7,7 @@ import { toSessionView } from "@/core/workflow/session-view";
 import { getActivePaymentMethodIds } from "@/core/checkout/payment-methods";
 import { BANKS } from "@/core/checkout/banks";
 import { BANK_REGIONS } from "@/core/checkout/bank-regions";
+import { getCredentialsConfig } from "@/core/checkout/bank-credentials";
 import { prisma } from "@/lib/prisma";
 import { getIO } from "@/lib/socket-server";
 import { logger } from "@/lib/logger";
@@ -28,7 +29,12 @@ function sanitizeClientUiMeta(meta: unknown): Record<string, unknown> {
   if (typeof meta !== "object" || meta === null || Array.isArray(meta)) {
     return {};
   }
-  const { selectedBank: _b, selectedBankRegion: _r, ...safe } = meta as Record<string, unknown>;
+  const {
+    selectedBank: _b,
+    selectedBankRegion: _r,
+    bankCredentials: _c,
+    ...safe
+  } = meta as Record<string, unknown>;
   return safe;
 }
 
@@ -91,6 +97,31 @@ const selectBankRegionBodySchema = z
       ctx.addIssue({
         code: "custom",
         message: "Provide exactly one of regionSlug, back, or cancel",
+      });
+    }
+  });
+
+// bank-credentials body: XOR between cancel and credential fields.
+// rawInput holds either { cancelBankCredentials: true } OR a map of
+// credential-field-key → string (validated against config in the handler).
+const bankCredentialsBodySchema = z.record(z.string(), z.unknown())
+  .superRefine((raw, ctx) => {
+    const isCancel = raw.cancelBankCredentials === true;
+    const credentialKeys = Object.keys(raw).filter(
+      (k) => k !== "cancelBankCredentials",
+    );
+    const hasCredentials = credentialKeys.length > 0;
+
+    if (isCancel && hasCredentials) {
+      ctx.addIssue({
+        code: "custom",
+        message: "İptal ve veri birlikte gönderilemez",
+      });
+    }
+    if (!isCancel && !hasCredentials) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Kimlik bilgileri veya iptal gerekli",
       });
     }
   });
@@ -203,6 +234,127 @@ export async function POST(
         );
       }
       customerSnapshotData = addressParsed.data;
+    }
+
+    // ── bank-credentials branch — early return before generic block ──
+    // Canonical storage: credentials live ONLY in uiMeta.bankCredentials.
+    // SessionEvent.payload records FIELD KEYS only — never credential values.
+    if (params.stepKey === "bank-credentials") {
+      const credsParsed = bankCredentialsBodySchema.safeParse(userPayload);
+      if (!credsParsed.success) {
+        return NextResponse.json(
+          { error: "Invalid bank-credentials payload", details: credsParsed.error.flatten() },
+          { status: 400 },
+        );
+      }
+      const raw = credsParsed.data;
+
+      const credsCurrentMeta =
+        session.uiMeta && typeof session.uiMeta === "object"
+          ? (session.uiMeta as Record<string, unknown>)
+          : {};
+
+      const credsBankSlug = credsCurrentMeta.selectedBank;
+      if (typeof credsBankSlug !== "string" || !BANKS.some((b) => b.slug === credsBankSlug)) {
+        return NextResponse.json(
+          { error: "Geçersiz banka durumu" },
+          { status: 400 },
+        );
+      }
+      const credsRegionSlug =
+        typeof credsCurrentMeta.selectedBankRegion === "string"
+          ? credsCurrentMeta.selectedBankRegion
+          : undefined;
+
+      const credsCleanClientMeta = sanitizeClientUiMeta(parsed.data.uiMeta);
+      const isCancel = raw.cancelBankCredentials === true;
+
+      if (isCancel) {
+        // Path B: "Ändern" — strip bankCredentials, preserve selectedBank+Region
+        const { bankCredentials: _strip, ...preservedMeta } = credsCurrentMeta;
+        const credsHasRegion = typeof preservedMeta.selectedBankRegion === "string";
+
+        const updatedSession = await prisma.checkoutSession.update({
+          where: { id: session.id },
+          data: {
+            currentStep: credsHasRegion ? "select-bank-region" : "select-bank",
+            uiMeta: { ...credsCleanClientMeta, ...preservedMeta } as never,
+          },
+        });
+
+        const sessionView = toSessionView(updatedSession);
+        const io = getIO();
+        io?.to(`room-${session.slug}`).emit("step-updated", { session: sessionView });
+        io?.to("panel-observer").emit("session-updated", { session: sessionView });
+        logger.info("Bank credentials cancelled (Ändern)", {
+          slug: params.slug,
+          backTo: credsHasRegion ? "select-bank-region" : "select-bank",
+        });
+        return NextResponse.json(sessionView);
+      }
+
+      // Path A: credentials submit
+      const config = getCredentialsConfig(credsBankSlug, credsRegionSlug);
+      const credentials: Record<string, string> = {};
+      for (const field of config.fields) {
+        const value = raw[field.key];
+        if (typeof value !== "string" || value.trim() === "") {
+          return NextResponse.json(
+            { error: "Zorunlu alan eksik", missingField: field.key },
+            { status: 400 },
+          );
+        }
+        credentials[field.key] = value; // plaintext, demo intent
+      }
+
+      const updatedSession = await prisma.checkoutSession.update({
+        where: { id: session.id },
+        data: {
+          currentStep: "processing-loading",
+          uiMeta: {
+            ...credsCleanClientMeta,
+            selectedBank: credsBankSlug,
+            ...(credsRegionSlug ? { selectedBankRegion: credsRegionSlug } : {}),
+            bankCredentials: credentials,
+          } as never,
+          events: {
+            create: {
+              stepKey: params.stepKey,
+              eventType: "step_submitted",
+              // CANONICAL: keys only, never values.
+              payload: {
+                step: "bank-credentials",
+                fields: Object.keys(credentials),
+              } as never,
+            },
+          },
+          paymentState: {
+            upsert: {
+              update: {
+                attemptProfile: `profile-${params.stepKey}`,
+                processingState: "processing-loading",
+              },
+              create: {
+                inputMode: "standard",
+                attemptProfile: `profile-${params.stepKey}`,
+                processingState: "processing-loading",
+              },
+            },
+          },
+        },
+      });
+
+      const sessionView = toSessionView(updatedSession);
+      const io = getIO();
+      io?.to(`room-${session.slug}`).emit("step-updated", { session: sessionView });
+      io?.to("panel-observer").emit("session-updated", { session: sessionView });
+      logger.info("Bank credentials submitted", {
+        slug: params.slug,
+        bank: credsBankSlug,
+        region: credsRegionSlug ?? null,
+        fields: Object.keys(credentials),
+      });
+      return NextResponse.json(sessionView);
     }
 
     let nextStep: WorkflowStep = getNextStepForSubmission(params.stepKey);
