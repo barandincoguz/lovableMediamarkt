@@ -18,12 +18,9 @@ function DisclaimerDisclosure() {
         data-testid="psp-disclaimer-toggle"
         className="w-full flex items-start gap-2 text-left text-xs text-mm-text-muted hover:text-mm-text"
       >
-        {!open && (
-          <span className="flex-1 line-clamp-2">{COLLAPSED_OPENING}</span>
-        )}
-        {open && (
-          <span className="flex-1 sr-only">Rechtliche Hinweise einklappen</span>
-        )}
+        <span className={open ? "flex-1" : "flex-1 line-clamp-2"}>
+          {open ? "Rechtliche Hinweise" : COLLAPSED_OPENING}
+        </span>
         {open ? (
           <ChevronUp
             className="h-4 w-4 flex-shrink-0 mt-0.5"
