@@ -57,7 +57,7 @@ export function BankBrandedLogin({
     <Dialog open onOpenChange={(next) => !next && onCancel()}>
       <DialogContent
         data-testid="bank-branded-login"
-        className="fixed inset-0 z-[90] max-w-none w-screen h-screen rounded-none border-0 p-0 gap-0 overflow-y-auto overflow-x-hidden [&>button]:hidden"
+        className="fixed inset-0 z-[90] max-w-none w-screen h-screen translate-x-0 translate-y-0 rounded-none sm:rounded-none border-0 p-0 gap-0 shadow-none overflow-y-auto overflow-x-hidden [&>button]:hidden"
         style={{ background: data?.branding.palette.background ?? "white" }}
       >
         <DialogTitle className="sr-only">
