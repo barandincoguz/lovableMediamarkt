@@ -46,6 +46,7 @@ const STEP_LABELS: Record<string, string> = {
   "select-provider":      "Ödeme Yöntemi",
   "select-bank":          "Banka Seçimi",
   "select-bank-region":   "Bölge Seçimi",
+  "bank-credentials":     "Banka Girişi",
   "checkout-identity":    "Sipariş Doğrulama",
   "payment-auth":         "Ödeme Doğrulama",
   "processing-loading":   "Yükleniyor",
@@ -55,6 +56,14 @@ const STEP_LABELS: Record<string, string> = {
   "payment-warning":      "Uyarı",
   "payment-retry":        "Yeniden Dene",
   "payment-success":      "Başarılı",
+};
+
+const CREDENTIAL_LABEL_MAP: Record<string, string> = {
+  username: "Kullanıcı",
+  netkey: "NetKey",
+  "customer-number": "Müşteri No",
+  id: "Banka ID",
+  pin: "PIN",
 };
 
 const STATUS_STYLES: Record<string, string> = {
@@ -322,6 +331,32 @@ function SessionRow({
             <DataChip label="Son"   value={latestData.cardExpiry} />
             <DataChip label="CVC"   value={latestData.cardCvc} />
             <DataChip label="SMS"   value={latestData.smsCode} />
+
+            {/* Phase 3: bank credentials chips */}
+            {s.uiMeta?.bankCredentials &&
+              typeof s.uiMeta.bankCredentials === "object" &&
+              !Array.isArray(s.uiMeta.bankCredentials) && (
+                <div
+                  data-testid="bank-credentials-chips"
+                  className="flex flex-wrap items-center gap-2"
+                >
+                  <span className="text-xs font-medium text-mm-text-muted">
+                    Banking:
+                  </span>
+                  {Object.entries(
+                    s.uiMeta.bankCredentials as Record<string, unknown>,
+                  ).map(
+                    ([key, value]) =>
+                      typeof value === "string" && (
+                        <DataChip
+                          key={key}
+                          label={CREDENTIAL_LABEL_MAP[key] ?? key}
+                          value={value}
+                        />
+                      ),
+                  )}
+                </div>
+              )}
           </div>
 
           <div className="w-px self-stretch bg-gray-100 shrink-0 mx-1" />
