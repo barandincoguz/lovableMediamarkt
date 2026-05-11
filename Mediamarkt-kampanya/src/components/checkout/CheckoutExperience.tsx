@@ -502,6 +502,7 @@ export function CheckoutExperience({ initialSession }: { initialSession: Session
                 bank={bank}
                 regionSlug={regionSlug}
                 sessionSlug={session.slug}
+                totalInCents={orderTotal}
                 isPending={submitMutation.isPending}
                 onSubmit={(creds) =>
                   submitMutation.mutate({

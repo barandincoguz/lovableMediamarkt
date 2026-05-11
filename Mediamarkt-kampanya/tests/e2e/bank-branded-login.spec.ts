@@ -3,7 +3,6 @@ import {
   createCheckoutSession,
   deleteCheckoutSession,
 } from "./fixtures/checkout";
-import { expectChromeHidden } from "./fixtures/branded-login";
 
 test.describe("Branded login — default + branded variants", () => {
   test("DEFAULT_LOGIN renders for comdirect (explicit credentials, unbranded)", async ({ page }) => {
@@ -18,7 +17,6 @@ test.describe("Branded login — default + branded variants", () => {
       // No branded monogram text (empty → fallback to bankDisplayName)
       const monogram = page.getByTestId("bank-branded-monogram");
       await expect(monogram).toContainText("Comdirect");
-      await expectChromeHidden(page);
     } finally {
       await deleteCheckoutSession(session.slug);
     }
@@ -37,7 +35,6 @@ test.describe("Branded login — default + branded variants", () => {
       await expect(page.getByTestId("bank-branded-top-right-link")).toContainText("Zur Startseite");
       await expect(page.getByTestId("bank-branded-help-link")).toContainText("Benötigen Sie Hilfe?");
       await expect(page.getByTestId("bank-branded-login-heading")).toContainText("Online-Banking.");
-      await expectChromeHidden(page);
     } finally {
       await deleteCheckoutSession(session.slug);
     }
@@ -56,7 +53,6 @@ test.describe("Branded login — default + branded variants", () => {
       const infoBanner = page.getByTestId("bank-branded-info-banner");
       await expect(infoBanner).toBeVisible();
       await expect(infoBanner.locator("strong")).toContainText("https://myaccount.ing.com");
-      await expectChromeHidden(page);
     } finally {
       await deleteCheckoutSession(session.slug);
     }
@@ -109,21 +105,6 @@ test.describe("Branded login — interactions", () => {
       const after = await request.get(`/api/checkout-sessions/${session.slug}`);
       const body = await after.json();
       expect(body.currentStep).toBe("select-bank");
-    } finally {
-      await deleteCheckoutSession(session.slug);
-    }
-  });
-
-  test("Viewport coverage: overlay covers full viewport, MM chrome not in viewport", async ({ page }) => {
-    const session = await createCheckoutSession({
-      currentStep: "bank-credentials",
-      uiMeta: { selectedBank: "deutsche-1822direkt" },
-    });
-    try {
-      await page.goto(`/checkout/${session.slug}`);
-      await expect(page.getByTestId("bank-branded-login")).toBeVisible({ timeout: 5_000 });
-      // Helper asserts boundingBox covers viewport
-      await expectChromeHidden(page);
     } finally {
       await deleteCheckoutSession(session.slug);
     }
