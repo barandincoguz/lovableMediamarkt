@@ -43,7 +43,7 @@ export const TRUST_CARD = {
   body: "Ihre Daten werden verwendet, um Sie sicher mit der Bank zu verbinden.",
 };
 
-// ── 7 explicit bank configs (keyed by BANKS.slug) ────────────────────────────
+// ── 9 explicit bank configs (keyed by BANKS.slug) ────────────────────────────
 
 const PIN_HINT = "PIN/Passwort (von 5 bis 20 Zeichen)";
 
@@ -95,6 +95,30 @@ const CREDENTIALS_BY_BANK: Record<string, BankCredentialsConfig> = {
     fields: [
       { key: "netkey", label: "NetKey oder Alias", type: "text" },
       { key: "pin", label: "PIN/Passwort", type: "password", hint: PIN_HINT },
+    ],
+  },
+  "deutsche-1822direkt": {
+    headerVariant: "anmelden",
+    fields: [
+      { key: "username", label: "Online-Kennung", type: "text" },
+      { key: "pin", label: "Online-PIN", type: "password" },
+    ],
+  },
+  "ing-diba": {
+    headerVariant: "anmelden",
+    fields: [
+      {
+        key: "username",
+        label: "Zugangsnummer / Benutzername",
+        type: "text",
+        hint: "Letzte 10 Stellen Ihrer ING IBAN / Depotnummer oder selbst vergebener Benutzername.",
+      },
+      {
+        key: "pin",
+        label: "Internetbanking PIN / Passwort",
+        type: "password",
+        hint: "5- bis 10-stellige Internetbanking PIN oder Passwort, das Sie selbst vergeben haben.",
+      },
     ],
   },
 };
