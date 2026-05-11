@@ -8,6 +8,7 @@ import {
   HEADER_COPY,
   TRUST_CARD,
 } from "@/core/checkout/bank-credentials";
+import { getBankBranding } from "@/core/checkout/bank-branding";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -60,5 +61,6 @@ export async function GET(
     headerCopy: HEADER_COPY[config.headerVariant],
     trustCard: TRUST_CARD,
     bankDisplayName,
+    branding: getBankBranding(bankSlug),
   });
 }
