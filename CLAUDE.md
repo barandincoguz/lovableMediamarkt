@@ -61,6 +61,10 @@ The same Next.js process serves both, with `server.js` hosting Socket.IO alongsi
 
 **Never localize across the boundary.** Mixing them breaks the demo's narrative. Reference copy is centralized in `tests/e2e/fixtures/selectors.ts` (`STOREFRONT_DE`, `PANEL_TR`) — keep that in sync when copy churns.
 
+**Within the storefront, voice register is `du`.** Once the customer enters a PSP modal (`BankSelectModal`, `RegionSelectModal`, `PSPFooter`), register flips to formal `Sie` — these surfaces represent Deutsche Bank speaking to the customer, not MediaMarkt. The modal frame is the boundary; do not localize across it. The Turkish panel is unaffected by this rule (panel is operator-internal, not customer-facing).
+
+**Concretely:** error pages (`app/error.tsx`, `app/global-error.tsx`, `CheckoutErrorFallback`), product detail (`ProductDetailClient`), `PaymentMethodList`, and post-PSP checkout screens (`CheckoutExperience`'s success/retry/warning blocks) all use du-form. Only the three PSP modal files use Sie.
+
 ### The workflow engine is the spine
 
 Every checkout is a row in `CheckoutSession` with a `currentStep` of type `WorkflowStep` (11 values, defined as a `const` tuple in `src/contracts/workflow.ts`). Two transition functions exist and **must stay in sync**:
