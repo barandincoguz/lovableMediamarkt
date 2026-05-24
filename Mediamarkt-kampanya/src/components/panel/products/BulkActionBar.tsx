@@ -1,5 +1,7 @@
 "use client";
 
+import type { CSSProperties } from "react";
+
 interface Props {
   count: number;
   isPending: boolean;
@@ -8,7 +10,7 @@ interface Props {
   onHardDelete: () => void;
 }
 
-const btn = (bg: string, color: string): React.CSSProperties => ({
+const btn = (bg: string, color: string, disabled: boolean): CSSProperties => ({
   background: bg,
   color,
   border: "none",
@@ -16,7 +18,8 @@ const btn = (bg: string, color: string): React.CSSProperties => ({
   padding: "0.5rem 1rem",
   fontWeight: 600,
   fontSize: "0.8125rem",
-  cursor: "pointer",
+  opacity: disabled ? 0.5 : 1,
+  cursor: disabled ? "not-allowed" : "pointer",
 });
 
 export function BulkActionBar({ count, isPending, onActivate, onDeactivate, onHardDelete }: Props) {
@@ -39,13 +42,13 @@ export function BulkActionBar({ count, isPending, onActivate, onDeactivate, onHa
         {count} seçili
       </span>
       <div style={{ marginLeft: "auto", display: "flex", gap: "0.5rem" }}>
-        <button type="button" data-testid="panel-products-bulk-activate" disabled={isPending} onClick={onActivate} style={btn("#14532d", "#86efac")}>
+        <button type="button" data-testid="panel-products-bulk-activate" disabled={isPending} onClick={onActivate} style={btn("#14532d", "#86efac", isPending)}>
           Aktif et
         </button>
-        <button type="button" data-testid="panel-products-bulk-deactivate" disabled={isPending} onClick={onDeactivate} style={btn("#334155", "#cbd5e1")}>
+        <button type="button" data-testid="panel-products-bulk-deactivate" disabled={isPending} onClick={onDeactivate} style={btn("#334155", "#cbd5e1", isPending)}>
           Pasife al
         </button>
-        <button type="button" data-testid="panel-products-bulk-hard-delete" disabled={isPending} onClick={onHardDelete} style={btn("#7f1d1d", "#ff6b6b")}>
+        <button type="button" data-testid="panel-products-bulk-hard-delete" disabled={isPending} onClick={onHardDelete} style={btn("#7f1d1d", "#ff6b6b", isPending)}>
           Kalıcı sil
         </button>
       </div>

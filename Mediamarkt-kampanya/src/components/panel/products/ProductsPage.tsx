@@ -60,6 +60,7 @@ export function ProductsPage() {
     mutationFn: deletePanelProduct,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["panel-products"] });
+      setSelectedIds(new Set());
       toast.success("Ürün devre dışı bırakıldı");
     },
     onError: (err: Error) => toast.error(err.message),
@@ -69,6 +70,7 @@ export function ProductsPage() {
     mutationFn: hardDeletePanelProduct,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["panel-products"] });
+      setSelectedIds(new Set());
       toast.success("Ürün kalıcı olarak silindi");
     },
     onError: (err: Error) => toast.error(err.message),
