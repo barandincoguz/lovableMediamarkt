@@ -15,7 +15,7 @@ import {
   bulkPanelProducts,
   type BulkProductAction,
 } from "@/storefront/api";
-import { ProductFormModal } from "./ProductFormModal";
+import { ProductDrawer } from "./ProductDrawer";
 import { BulkActionBar } from "./BulkActionBar";
 import { formatCurrencyFromCents } from "@/lib/format";
 
@@ -314,7 +314,7 @@ export function ProductsPage() {
 
       {/* Modal */}
       {modalProduct !== null && (
-        <ProductFormModal
+        <ProductDrawer
           product={modalProduct === "new" ? undefined : modalProduct}
           categories={categories}
           isPending={isMutating}
