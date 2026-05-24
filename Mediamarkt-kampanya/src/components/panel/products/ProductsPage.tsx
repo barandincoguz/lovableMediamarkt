@@ -90,6 +90,26 @@ export function ProductsPage() {
     onError: (err: Error) => toast.error(err.message),
   });
 
+  const toggleActiveMutation = useMutation({
+    mutationFn: ({ id, isActive }: { id: number; isActive: boolean }) =>
+      updatePanelProduct(id, { isActive }),
+    onMutate: async ({ id, isActive }) => {
+      await queryClient.cancelQueries({ queryKey: ["panel-products"] });
+      const prev = queryClient.getQueryData<any[]>(["panel-products"]);
+      queryClient.setQueryData<any[]>(["panel-products"], (old) =>
+        (old ?? []).map((p) => (p.id === id ? { ...p, isActive } : p)),
+      );
+      return { prev };
+    },
+    onError: (err: Error, _vars, ctx) => {
+      if (ctx?.prev) queryClient.setQueryData(["panel-products"], ctx.prev);
+      toast.error(err.message);
+    },
+    onSuccess: (_res, { isActive }) =>
+      toast.success(isActive ? "Ürün aktif edildi" : "Ürün pasife alındı"),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["panel-products"] }),
+  });
+
   const handleSubmit = (data: Record<string, unknown>) => {
     if (modalProduct === "new") {
       createMutation.mutate(data);
@@ -236,9 +256,20 @@ export function ProductsPage() {
                     {formatCurrencyFromCents(p.priceInCents, p.currency)}
                   </td>
                   <td style={{ padding: "0.75rem 1rem" }}>
-                    <span style={{ fontSize: "0.75rem", padding: "2px 8px", borderRadius: 4, fontWeight: 600, background: p.isActive ? "#14532d" : "#450a0a", color: p.isActive ? "#86efac" : "#fca5a5" }}>
+                    <button
+                      type="button"
+                      data-testid={`panel-products-status-toggle-${p.id}`}
+                      disabled={toggleActiveMutation.isPending}
+                      onClick={() => toggleActiveMutation.mutate({ id: p.id, isActive: !p.isActive })}
+                      style={{
+                        fontSize: "0.75rem", padding: "2px 8px", borderRadius: 4, fontWeight: 600,
+                        background: p.isActive ? "#14532d" : "#450a0a",
+                        color: p.isActive ? "#86efac" : "#fca5a5",
+                        border: "none", cursor: toggleActiveMutation.isPending ? "not-allowed" : "pointer",
+                      }}
+                    >
                       {p.isActive ? "Aktif" : "Pasif"}
-                    </span>
+                    </button>
                   </td>
                   <td style={{ padding: "0.75rem 1rem" }}>
                     <div style={{ display: "flex", gap: "0.5rem" }}>
