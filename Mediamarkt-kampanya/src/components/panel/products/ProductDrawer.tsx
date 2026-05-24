@@ -77,7 +77,8 @@ export function ProductDrawer({ product, categories, isPending, onSubmit, onClos
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="px-6 py-5 space-y-4 flex-1">
+        <form onSubmit={handleSubmit} className="flex flex-col flex-1">
+          <div className="px-6 py-5 space-y-4 flex-1 overflow-y-auto">
           <div>
             <label className={labelCls}>Ürün Adı *</label>
             <input className={inputCls} value={form.name} onChange={set("name")} required placeholder="Samsung Galaxy S24" />
@@ -121,22 +122,22 @@ export function ProductDrawer({ product, categories, isPending, onSubmit, onClos
             <label className={labelCls}>Galeri Görselleri (virgülle ayrılmış URL'ler)</label>
             <input className={inputCls} value={form.galleryImagesRaw} onChange={set("galleryImagesRaw")} placeholder="https://img1.jpg, https://img2.jpg" />
           </div>
-        </form>
+          </div>
 
-        <div className="flex justify-end gap-3 px-6 py-4 border-t border-[#334155] sticky bottom-0 bg-[#1e293b]">
-          <button type="button" onClick={onClose} className="px-4 py-2 text-sm rounded border border-[#334155] text-slate-300 hover:bg-[#334155] transition-colors">
-            İptal
-          </button>
-          <button
-            type="submit"
-            data-testid="panel-products-drawer-submit"
-            onClick={handleSubmit}
-            disabled={isPending}
-            className="px-5 py-2 text-sm rounded bg-[#e30613] text-white font-semibold hover:bg-[#c0000f] disabled:opacity-50 transition-colors"
-          >
-            {isPending ? "Kaydediliyor..." : isEdit ? "Güncelle" : "Oluştur"}
-          </button>
-        </div>
+          <div className="flex justify-end gap-3 px-6 py-4 border-t border-[#334155] sticky bottom-0 bg-[#1e293b]">
+            <button type="button" onClick={onClose} className="px-4 py-2 text-sm rounded border border-[#334155] text-slate-300 hover:bg-[#334155] transition-colors">
+              İptal
+            </button>
+            <button
+              type="submit"
+              data-testid="panel-products-drawer-submit"
+              disabled={isPending}
+              className="px-5 py-2 text-sm rounded bg-[#e30613] text-white font-semibold hover:bg-[#c0000f] disabled:opacity-50 transition-colors"
+            >
+              {isPending ? "Kaydediliyor..." : isEdit ? "Güncelle" : "Oluştur"}
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   );

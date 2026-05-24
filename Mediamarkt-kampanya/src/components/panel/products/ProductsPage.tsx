@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { FiEdit2, FiTrash2, FiPlus, FiArrowLeft } from "react-icons/fi";
@@ -24,6 +24,7 @@ export function ProductsPage() {
   const queryClient = useQueryClient();
   const [modalProduct, setModalProduct] = useState<any | null | "new">(null);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const closeDrawer = useCallback(() => setModalProduct(null), []);
 
   const productsQuery = useQuery({
     queryKey: ["panel-products"],
@@ -319,7 +320,7 @@ export function ProductsPage() {
           categories={categories}
           isPending={isMutating}
           onSubmit={handleSubmit}
-          onClose={() => setModalProduct(null)}
+          onClose={closeDrawer}
         />
       )}
     </div>
