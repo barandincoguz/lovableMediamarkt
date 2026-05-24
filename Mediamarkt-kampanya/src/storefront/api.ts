@@ -105,6 +105,17 @@ export async function hardDeletePanelProduct(id: number) {
   return handleResponse<{ ok: boolean }>(response);
 }
 
+export type BulkProductAction = "activate" | "deactivate" | "hard-delete";
+
+export async function bulkPanelProducts(action: BulkProductAction, ids: number[]) {
+  const response = await fetch("/api/panel/products/bulk", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action, ids }),
+  });
+  return handleResponse<{ action: BulkProductAction; affected: number }>(response);
+}
+
 export async function sendPanelCommand(
   slug: string,
   payload: PanelCommandPayload
