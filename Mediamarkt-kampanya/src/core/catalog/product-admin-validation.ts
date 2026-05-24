@@ -80,6 +80,22 @@ const updateProductBodySchema = z
 
 const productIdParamSchema = z.coerce.number().int().positive();
 
+const bulkIdArraySchema = z.array(z.coerce.number().int().positive()).min(1).max(500);
+
+const bulkProductBodySchema = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("activate"), ids: bulkIdArraySchema }),
+  z.object({ action: z.literal("deactivate"), ids: bulkIdArraySchema }),
+  z.object({ action: z.literal("hard-delete"), ids: bulkIdArraySchema }),
+]);
+
+export type BulkProductBody = z.infer<typeof bulkProductBodySchema>;
+
+export function parseBulkProductBody(rawBody: unknown):
+  | { success: true; data: BulkProductBody }
+  | { success: false; error: z.ZodError } {
+  return bulkProductBodySchema.safeParse(rawBody);
+}
+
 export function parseCreateProductBody(rawBody: unknown):
   | { success: true; data: CreateProductInput }
   | { success: false; error: z.ZodError } {

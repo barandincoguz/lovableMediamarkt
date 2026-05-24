@@ -258,3 +258,17 @@ export async function hardDeleteProduct(id: number) {
     throw err;
   }
 }
+
+export async function bulkSetActive(ids: number[], isActive: boolean): Promise<number> {
+  const [result] = await prisma.$transaction([
+    prisma.product.updateMany({ where: { id: { in: ids } }, data: { isActive } }),
+  ]);
+  return result.count;
+}
+
+export async function bulkHardDelete(ids: number[]): Promise<number> {
+  const [result] = await prisma.$transaction([
+    prisma.product.deleteMany({ where: { id: { in: ids } } }),
+  ]);
+  return result.count;
+}
