@@ -44,6 +44,7 @@ test.describe("Panel products: bulk endpoint (API)", () => {
         data: { action: "deactivate", ids: [a.id] },
       });
       expect(res.status()).toBe(200);
+      expect(await res.json()).toMatchObject({ action: "deactivate", affected: 1 });
       const row = await testPrisma.product.findUnique({ where: { id: a.id } });
       expect(row?.isActive).toBe(false);
     } finally {
@@ -53,13 +54,17 @@ test.describe("Panel products: bulk endpoint (API)", () => {
 
   test("hard-delete removes all ids", async ({ request }) => {
     const a = await createProduct(request);
-    const res = await request.post("/api/panel/products/bulk", {
-      data: { action: "hard-delete", ids: [a.id] },
-    });
-    expect(res.status()).toBe(200);
-    expect(await res.json()).toMatchObject({ action: "hard-delete", affected: 1 });
-    const row = await testPrisma.product.findUnique({ where: { id: a.id } });
-    expect(row).toBeNull();
+    try {
+      const res = await request.post("/api/panel/products/bulk", {
+        data: { action: "hard-delete", ids: [a.id] },
+      });
+      expect(res.status()).toBe(200);
+      expect(await res.json()).toMatchObject({ action: "hard-delete", affected: 1 });
+      const row = await testPrisma.product.findUnique({ where: { id: a.id } });
+      expect(row).toBeNull();
+    } finally {
+      await testPrisma.product.deleteMany({ where: { id: a.id } });
+    }
   });
 
   test("empty ids array is rejected 400", async ({ request }) => {
