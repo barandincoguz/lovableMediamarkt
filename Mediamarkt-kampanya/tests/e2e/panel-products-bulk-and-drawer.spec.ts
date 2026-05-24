@@ -118,6 +118,25 @@ test.describe("Panel products: bulk + drawer (UI)", () => {
     }
   });
 
+  test("bulk activate flips rows to Aktif and clears selection", async ({ page, request }) => {
+    const a = await createProduct(request, { isActive: false });
+    try {
+      await page.goto("/panel/products");
+      await page.getByTestId(PANEL_TR.products.rowCheckbox(a.id)).waitFor();
+      await page.getByTestId(PANEL_TR.products.rowCheckbox(a.id)).check();
+      await Promise.all([
+        page.waitForResponse((r) => r.url().includes("/api/panel/products/bulk") && r.request().method() === "POST"),
+        page.getByTestId(PANEL_TR.products.bulkActivate).click(),
+      ]);
+      await expect(page.getByTestId(PANEL_TR.products.bulkBar)).toBeHidden();
+      await expect(page.getByTestId(PANEL_TR.products.statusToggle(a.id))).toHaveText("Aktif");
+      const row = await testPrisma.product.findUnique({ where: { id: a.id } });
+      expect(row?.isActive).toBe(true);
+    } finally {
+      await testPrisma.product.deleteMany({ where: { id: a.id } });
+    }
+  });
+
   test("bulk hard-delete confirm OK removes rows", async ({ page, request }) => {
     const a = await createProduct(request);
     page.on("dialog", (d) => d.accept());
@@ -187,10 +206,11 @@ test.describe("Panel products: bulk + drawer (UI)", () => {
       await drawer.getByPlaceholder("299.99").fill("19.99");
       await drawer.getByRole("combobox").selectOption({ index: 1 });
       await Promise.all([
-        page.waitForResponse((r) => r.url().includes("/api/panel/products") && r.request().method() === "POST"),
+        page.waitForResponse((r) => /\/api\/panel\/products$/.test(r.url()) && r.request().method() === "POST"),
         page.getByTestId(PANEL_TR.products.drawerSubmit).click(),
       ]);
       await expect(page.getByText(name, { exact: true })).toBeVisible();
+      await expect(page.getByTestId(PANEL_TR.products.drawer)).toBeHidden();
     } finally {
       await testPrisma.product.deleteMany({ where: { sku: `DRW-${unique}` } });
     }

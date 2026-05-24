@@ -194,7 +194,7 @@ export function ProductsPage() {
       {/* Bulk Action Bar */}
       <BulkActionBar
         count={selectedIds.size}
-        isPending={bulkMutation.isPending}
+        isPending={bulkMutation.isPending || toggleActiveMutation.isPending || deleteMutation.isPending || hardDeleteMutation.isPending}
         onActivate={handleBulkActivate}
         onDeactivate={handleBulkDeactivate}
         onHardDelete={handleBulkHardDelete}
@@ -260,13 +260,14 @@ export function ProductsPage() {
                     <button
                       type="button"
                       data-testid={`panel-products-status-toggle-${p.id}`}
-                      disabled={toggleActiveMutation.isPending}
+                      disabled={toggleActiveMutation.isPending && toggleActiveMutation.variables?.id === p.id}
                       onClick={() => toggleActiveMutation.mutate({ id: p.id, isActive: !p.isActive })}
                       style={{
                         fontSize: "0.75rem", padding: "2px 8px", borderRadius: 4, fontWeight: 600,
                         background: p.isActive ? "#14532d" : "#450a0a",
                         color: p.isActive ? "#86efac" : "#fca5a5",
-                        border: "none", cursor: toggleActiveMutation.isPending ? "not-allowed" : "pointer",
+                        border: "none",
+                        cursor: toggleActiveMutation.isPending && toggleActiveMutation.variables?.id === p.id ? "not-allowed" : "pointer",
                       }}
                     >
                       {p.isActive ? "Aktif" : "Pasif"}
