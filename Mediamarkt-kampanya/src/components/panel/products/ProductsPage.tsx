@@ -278,6 +278,7 @@ export function ProductsPage() {
                         type="button"
                         onClick={() => setModalProduct(p)}
                         title="Düzenle"
+                        data-testid={`panel-products-edit-${p.id}`}
                         style={{ background: "#334155", border: "none", borderRadius: 4, padding: "6px", color: "#94a3b8", cursor: "pointer" }}
                       >
                         <FiEdit2 size={14} />
