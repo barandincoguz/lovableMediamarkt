@@ -12,14 +12,18 @@ import {
   updatePanelProduct,
   deletePanelProduct,
   hardDeletePanelProduct,
+  bulkPanelProducts,
+  type BulkProductAction,
 } from "@/storefront/api";
 import { ProductFormModal } from "./ProductFormModal";
+import { BulkActionBar } from "./BulkActionBar";
 import { formatCurrencyFromCents } from "@/lib/format";
 
 export function ProductsPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [modalProduct, setModalProduct] = useState<any | null | "new">(null);
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
 
   const productsQuery = useQuery({
     queryKey: ["panel-products"],
@@ -70,6 +74,20 @@ export function ProductsPage() {
     onError: (err: Error) => toast.error(err.message),
   });
 
+  const bulkMutation = useMutation({
+    mutationFn: ({ action, ids }: { action: BulkProductAction; ids: number[] }) =>
+      bulkPanelProducts(action, ids),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ["panel-products"] });
+      setSelectedIds(new Set());
+      const verb =
+        res.action === "activate" ? "aktif edildi" :
+        res.action === "deactivate" ? "pasife alındı" : "kalıcı olarak silindi";
+      toast.success(`${res.affected} ürün ${verb}`);
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
   const handleSubmit = (data: Record<string, unknown>) => {
     if (modalProduct === "new") {
       createMutation.mutate(data);
@@ -93,6 +111,37 @@ export function ProductsPage() {
   const products = productsQuery.data ?? [];
   const categories = categoriesQuery.data ?? [];
   const isMutating = createMutation.isPending || updateMutation.isPending;
+
+  const selectedArray = () => products.filter((p: any) => selectedIds.has(p.id));
+
+  const toggleRow = (id: number) =>
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+
+  const allSelected = products.length > 0 && products.every((p: any) => selectedIds.has(p.id));
+  const someSelected = selectedIds.size > 0 && !allSelected;
+
+  const toggleAll = () =>
+    setSelectedIds(allSelected ? new Set() : new Set(products.map((p: any) => p.id)));
+
+  const handleBulkActivate = () =>
+    bulkMutation.mutate({ action: "activate", ids: [...selectedIds] });
+
+  const handleBulkDeactivate = () =>
+    bulkMutation.mutate({ action: "deactivate", ids: [...selectedIds] });
+
+  const handleBulkHardDelete = () => {
+    const sel = selectedArray();
+    const names = sel.slice(0, 5).map((p: any) => `- ${p.name}`).join("\n");
+    const more = sel.length > 5 ? `\n- ... (+${sel.length - 5} ürün daha)` : "";
+    const ok = window.confirm(
+      `${sel.length} ürünü VERİTABANINDAN KALICI olarak silmek istediğinize emin misiniz?\n\n${names}${more}\n\nBu işlem GERİ ALINAMAZ.`,
+    );
+    if (ok) bulkMutation.mutate({ action: "hard-delete", ids: sel.map((p: any) => p.id) });
+  };
 
   return (
     <div style={{ minHeight: "100vh", background: "#0a0f1c", color: "#e2e8f0", padding: "2rem" }}>
@@ -119,6 +168,15 @@ export function ProductsPage() {
         </div>
       </div>
 
+      {/* Bulk Action Bar */}
+      <BulkActionBar
+        count={selectedIds.size}
+        isPending={bulkMutation.isPending}
+        onActivate={handleBulkActivate}
+        onDeactivate={handleBulkDeactivate}
+        onHardDelete={handleBulkHardDelete}
+      />
+
       {/* Table */}
       <div style={{ background: "#1e293b", borderRadius: "8px", border: "1px solid #334155", overflow: "hidden" }}>
         {productsQuery.isLoading ? (
@@ -131,6 +189,16 @@ export function ProductsPage() {
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.875rem" }}>
             <thead>
               <tr style={{ background: "#0f172a", borderBottom: "1px solid #334155" }}>
+                <th style={{ padding: "0.75rem 1rem", width: 40 }}>
+                  <input
+                    type="checkbox"
+                    data-testid="panel-products-select-all"
+                    checked={allSelected}
+                    ref={(el) => { if (el) el.indeterminate = someSelected; }}
+                    onChange={toggleAll}
+                    style={{ width: 16, height: 16, accentColor: "#e30613", cursor: "pointer" }}
+                  />
+                </th>
                 {["Görsel", "Ürün Adı", "SKU", "Kategori", "Fiyat", "Durum", "İşlemler"].map((h) => (
                   <th key={h} style={{ padding: "0.75rem 1rem", textAlign: "left", color: "#94a3b8", fontWeight: 600, fontSize: "0.75rem", textTransform: "uppercase", letterSpacing: "0.05em" }}>
                     {h}
@@ -144,6 +212,15 @@ export function ProductsPage() {
                   key={p.id}
                   style={{ borderBottom: "1px solid #1e293b", background: idx % 2 === 0 ? "transparent" : "#0f172a40" }}
                 >
+                  <td style={{ padding: "0.75rem 1rem", width: 40 }}>
+                    <input
+                      type="checkbox"
+                      data-testid={`panel-products-row-checkbox-${p.id}`}
+                      checked={selectedIds.has(p.id)}
+                      onChange={() => toggleRow(p.id)}
+                      style={{ width: 16, height: 16, accentColor: "#e30613", cursor: "pointer" }}
+                    />
+                  </td>
                   <td style={{ padding: "0.75rem 1rem" }}>
                     <img src={p.imageUrl} alt={p.name} style={{ width: 48, height: 48, objectFit: "contain", background: "#fff", borderRadius: 4 }} />
                   </td>
