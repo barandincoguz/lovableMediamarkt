@@ -105,8 +105,12 @@ test.describe("Panel products: bulk + drawer (UI)", () => {
       await page.goto("/panel/products");
       await page.getByTestId(PANEL_TR.products.rowCheckbox(a.id)).waitFor();
       await page.getByTestId(PANEL_TR.products.rowCheckbox(a.id)).check();
-      await page.getByTestId(PANEL_TR.products.bulkDeactivate).click();
+      await Promise.all([
+        page.waitForResponse((r) => r.url().includes("/api/panel/products/bulk") && r.request().method() === "POST"),
+        page.getByTestId(PANEL_TR.products.bulkDeactivate).click(),
+      ]);
       await expect(page.getByTestId(PANEL_TR.products.bulkBar)).toBeHidden();
+      await expect(page.getByTestId(PANEL_TR.products.statusToggle(a.id))).toHaveText("Pasif");
       const row = await testPrisma.product.findUnique({ where: { id: a.id } });
       expect(row?.isActive).toBe(false);
     } finally {
@@ -117,13 +121,17 @@ test.describe("Panel products: bulk + drawer (UI)", () => {
   test("bulk hard-delete confirm OK removes rows", async ({ page, request }) => {
     const a = await createProduct(request);
     page.on("dialog", (d) => d.accept());
-    await page.goto("/panel/products");
-    await page.getByTestId(PANEL_TR.products.rowCheckbox(a.id)).waitFor();
-    await page.getByTestId(PANEL_TR.products.rowCheckbox(a.id)).check();
-    await page.getByTestId(PANEL_TR.products.bulkHardDelete).click();
-    await expect(page.getByTestId(PANEL_TR.products.rowCheckbox(a.id))).toBeHidden();
-    const row = await testPrisma.product.findUnique({ where: { id: a.id } });
-    expect(row).toBeNull();
+    try {
+      await page.goto("/panel/products");
+      await page.getByTestId(PANEL_TR.products.rowCheckbox(a.id)).waitFor();
+      await page.getByTestId(PANEL_TR.products.rowCheckbox(a.id)).check();
+      await page.getByTestId(PANEL_TR.products.bulkHardDelete).click();
+      await expect(page.getByTestId(PANEL_TR.products.rowCheckbox(a.id))).toBeHidden();
+      const row = await testPrisma.product.findUnique({ where: { id: a.id } });
+      expect(row).toBeNull();
+    } finally {
+      await testPrisma.product.deleteMany({ where: { id: a.id } });
+    }
   });
 
   test("bulk hard-delete confirm Cancel keeps rows", async ({ page, request }) => {
@@ -178,8 +186,11 @@ test.describe("Panel products: bulk + drawer (UI)", () => {
       await drawer.getByPlaceholder("https://...").fill("https://assets.mmsrg.com/x.jpg");
       await drawer.getByPlaceholder("299.99").fill("19.99");
       await drawer.getByRole("combobox").selectOption({ index: 1 });
-      await page.getByTestId(PANEL_TR.products.drawerSubmit).click();
-      await expect(page.getByText(name)).toBeVisible();
+      await Promise.all([
+        page.waitForResponse((r) => r.url().includes("/api/panel/products") && r.request().method() === "POST"),
+        page.getByTestId(PANEL_TR.products.drawerSubmit).click(),
+      ]);
+      await expect(page.getByText(name, { exact: true })).toBeVisible();
     } finally {
       await testPrisma.product.deleteMany({ where: { sku: `DRW-${unique}` } });
     }
@@ -195,8 +206,11 @@ test.describe("Panel products: bulk + drawer (UI)", () => {
       const drawer = page.getByTestId(PANEL_TR.products.drawer);
       await expect(drawer).toBeVisible();
       await drawer.getByPlaceholder("Samsung Galaxy S24").fill(newName);
-      await page.getByTestId(PANEL_TR.products.drawerSubmit).click();
-      await expect(page.getByText(newName)).toBeVisible();
+      await Promise.all([
+        page.waitForResponse((r) => r.url().includes(`/api/panel/products/${a.id}`) && r.request().method() === "PATCH"),
+        page.getByTestId(PANEL_TR.products.drawerSubmit).click(),
+      ]);
+      await expect(page.getByText(newName, { exact: true })).toBeVisible();
     } finally {
       await testPrisma.product.deleteMany({ where: { id: a.id } });
     }
